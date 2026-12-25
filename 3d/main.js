@@ -116,7 +116,9 @@
     renderer.shadowMap.type = T.PCFSoftShadowMap;
     renderer.shadowMap.autoUpdate = false;
     const scene = new T.Scene(),
-      cam = new T.PerspectiveCamera(35, 1, 0.1, 200);
+      // near = 1: the ASCII pass has a 16-bit depth buffer, and a smaller value
+      // makes the thin layers of the sign flicker through each other
+      cam = new T.PerspectiveCamera(35, 1, 1, 200);
     scene.fog = new T.Fog("#101b52", 18, 50);
     const U = {
       t: { value: 0 },
@@ -693,11 +695,11 @@
     // the tree, the snowman and the sign itself.
     const gifts = [];
     [
-      [-3.2, 3.0, 0.8, 0.65, 0.7, "#2f56c4", 0.3],
-      [-2.8, 3.85, 0.55, 0.45, 0.55, "#f0e6ff", -0.35],
-      [3.65, 4.0, 0.6, 0.5, 0.55, "#7a55d8", 0.2],
-      [-3.75, 2.05, 0.6, 0.95, 0.6, "#aab4d4", 0.7],
-      [4.35, 3.3, 0.55, 0.65, 0.55, "#27408f", -0.25],
+      [-2.85, 2.95, 0.8, 0.65, 0.7, "#2f56c4", 0.3],
+      [-2.5, 3.75, 0.55, 0.45, 0.55, "#f0e6ff", -0.35],
+      [3.95, 4.0, 0.6, 0.5, 0.55, "#7a55d8", 0.2],
+      [-3.05, 2.05, 0.6, 0.95, 0.6, "#aab4d4", 0.7],
+      [4.5, 3.2, 0.55, 0.65, 0.55, "#27408f", -0.25],
     ].forEach(([x, z, w, h, d, c, r], i) => {
       const g = new T.Group();
       gifts.push(g);
@@ -1031,7 +1033,7 @@
         post,
         0,
         mid,
-        -0.04,
+        -0.06,
         sign,
       );
       for (const q of [-1, 1]) {
@@ -1124,7 +1126,7 @@
         im.setMatrixAt(i, dummy.matrix);
       });
       sign.add(im);
-      add(sign, 0.45, gh(0.45, 4.7), 4.7);
+      add(sign, 0.7, gh(0.7, 4.7), 4.7);
       signZ.value = sign.position.z;
 
       // Phones show the sign smaller, so it stands a little taller in portrait.
@@ -1317,108 +1319,109 @@
       scene.fog.near = d + 2;
       scene.fog.far = d + 34;
     }
-    // มุมที่กล้องแกว่งไปได้สูงสุดตอนไม่มีคนควบคุม (ใช้ใน draw)
-    const SWAY = 0.6;
-    // จอแนวตั้ง: หา dist กับ aim.y ที่ทำให้ต้นไม้ ตุ๊กตาหิมะ และข้อความอยู่ในจอครบ
-    // แม้กล้องแกว่งสุดทั้งสองด้าน (+-SWAY) และไม่ถูกแถบปุ่มบัง (ของขวัญบังคับแค่
-    // จุดกึ่งกลางกล่อง) พื้นหิมะว่างใต้ข้อความเหลือประมาณ 7% ของความสูงจอ (ไม่เกิน 15%)
+    // How far the idle camera swings to each side (radians). Portrait swings
+    // less, because its width is what limits how large the scene can be.
+    const SWAY = 0.6,
+      SWAY_PORTRAIT = 0.25;
+    let sway = SWAY;
+    // Portrait: find the closest camera that keeps the tree, snowman, gifts and
+    // sign on screen at both ends of the swing, clear of the control card, with
+    // about 13% of the screen height left as snow below the sign.
     function fitPortrait() {
       const pts = [],
-        box = new T.Box3(),
+        base = [], // lower corners of the sign
         q = V(0, 0, 0),
+        box = new T.Box3(),
         pc = new T.PerspectiveCamera(35, cam.aspect, 0.1, 200),
-        nav = (phone.matches ? $("open") : card).getBoundingClientRect();
-      // ต้นไม้: วงรอบโคนต้น (ใบสนกว้างสุดประมาณ 3.15) และดาวยอดต้น
-      for (let i = 0; i < 12; i++) {
-        const a = (i / 12) * 2 * PI;
-        pts.push(V(Math.cos(a) * 3.15, 0.5, Math.sin(a) * 3.15));
-      }
-      pts.push(V(0, 8.1, 0), V(-0.9, 7.25, 0), V(0.9, 7.25, 0));
-      scene.updateMatrixWorld(true);
-      // ตุ๊กตาหิมะ: วงรอบลูกบอลแต่ละลูกกับหมวก และแขนขวาที่ท่าโบกสุดสองมุม
-      for (const [r, y] of [
-        [1.04, 0.85],
-        [0.76, 2.22],
-        [0.58, 3.28],
-        [0.66, 3.7],
-      ])
+        ui = phone.matches ? null : card.getBoundingClientRect();
+      const ring = (o, r, y) => {
         for (let i = 0; i < 16; i++) {
           const a = (i / 16) * 2 * PI;
-          pts.push(man.localToWorld(V(Math.cos(a) * r, y, Math.sin(a) * r)));
+          pts.push(o.localToWorld(V(Math.cos(a) * r, y, Math.sin(a) * r)));
         }
-      pts.push(
-        man.localToWorld(V(0, 4.5, 0)),
-        man.localToWorld(V(0, -0.05, 0)),
-      );
+      };
+      scene.updateMatrixWorld(true);
+      // Tree: branches at three heights, then the star
+      ring(scene, 3.15, 0.5);
+      ring(scene, 2.5, 2.5);
+      ring(scene, 1.6, 4.5);
+      pts.push(V(0, 8.1, 0), V(-0.9, 7.25, 0), V(0.9, 7.25, 0));
+      // Snowman: body, head, hat, and the twig tips at both ends of the wave
+      ring(man, 1.04, 0.85);
+      ring(man, 0.76, 2.22);
+      ring(man, 0.66, 3.7);
       const rz = armR.rotation.z;
-      armR.children.forEach((m) => {
-        m.geometry.computeBoundingBox();
-        box.union(m.geometry.boundingBox);
-      });
       for (const z of [0.37, 1.13]) {
         armR.rotation.z = z;
         armR.updateMatrixWorld(true);
-        for (const x of [box.min.x, box.max.x])
-          for (const y of [box.min.y, box.max.y])
-            for (const w of [box.min.z, box.max.z])
-              pts.push(armR.localToWorld(V(x, y, w)));
+        for (const p of [
+          [1.49, 0.27, 0.03],
+          [1.45, -0.02, 0.06],
+          [1.25, 0.45, 0],
+        ])
+          pts.push(armR.localToWorld(V(...p)));
       }
       armR.rotation.z = rz;
       armR.updateMatrixWorld(true);
-      // ของขวัญ: ใช้จุดกึ่งกลางกล่อง (ไม่ให้หลุดจอทั้งใบ ปล่อยให้ชิดขอบได้)
-      gifts.forEach((g) =>
-        pts.push(box.setFromObject(g).getCenter(V(0, 0, 0))),
-      );
-      // Sign: corners of the board
+      for (const g of gifts) {
+        const { min, max } = box.setFromObject(g);
+        for (const x of [min.x, max.x])
+          for (const z of [min.z, max.z])
+            pts.push(V(x, min.y, z), V(x, max.y, z));
+      }
       const { x: x0, y: x1, z: y0, w: y1 } = signBox.value;
-      for (const x of [x0, x1])
-        for (const y of [y0 - 0.3, y1]) pts.push(V(x, y, signZ.value));
-      const view = (d, ay) => {
-        let l = 1e9,
-          r = -1e9,
-          t = 1e9,
-          b = -1e9,
-          hit = false;
-        for (const yw of [-SWAY, 0, SWAY]) {
+      for (const x of [x0 - 0.1, x1 + 0.1]) {
+        pts.push(V(x, y1 + 0.2, signZ.value));
+        base.push(V(x, y0, signZ.value));
+      }
+      // Screen extents over the whole swing for a camera distance and target
+      const view = (d, ax, ay, az) => {
+        const v = { l: 1e9, r: -1e9, t: 1e9, b: -1e9, hit: false };
+        for (const yw of [-sway, 0, sway]) {
           pc.position.set(
-            aim.x + Math.sin(yw) * Math.cos(0.1) * d,
+            ax + Math.sin(yw) * Math.cos(0.1) * d,
             ay + Math.sin(0.1) * d - 1.1 * 0.9,
-            aim.z + Math.cos(yw) * Math.cos(0.1) * d,
+            az + Math.cos(yw) * Math.cos(0.1) * d,
           );
-          pc.lookAt(aim.x, ay, aim.z);
+          pc.lookAt(ax, ay, az);
           pc.updateMatrixWorld();
           for (const p of pts) {
             q.copy(p).project(pc);
             const X = ((q.x + 1) / 2) * W,
               Y = ((1 - q.y) / 2) * H;
-            l = Math.min(l, X);
-            r = Math.max(r, X);
-            t = Math.min(t, Y);
-            b = Math.max(b, Y);
-            if (
-              X > nav.left - 6 &&
-              X < nav.right + 6 &&
-              Y > nav.top - 6 &&
-              Y < nav.bottom + 6
-            )
-              hit = true;
+            v.l = Math.min(v.l, X);
+            v.r = Math.max(v.r, X);
+            v.t = Math.min(v.t, Y);
+            if (ui && X < ui.right + 8 && Y < ui.bottom + 8) v.hit = true;
           }
+          for (const p of base)
+            v.b = Math.max(v.b, ((1 - q.copy(p).project(pc).y) / 2) * H);
         }
-        return { l, r, t, b, hit };
+        return v;
       };
-      for (let d = 12; d < 120; d *= 1.01) {
-        let lo = 1,
-          hi = 25;
-        for (let i = 0; i < 30; i++) {
-          const m = (lo + hi) / 2;
-          if (view(d, m).b > H * 0.93) hi = m;
-          else lo = m;
+      // For each orbit centre (az), correct distance and target from the
+      // measured error until they settle, then keep the closest camera.
+      let best = null;
+      for (let az = 0; az <= 3; az += 0.5) {
+        let d = 30,
+          ax = 1,
+          ay = 6,
+          grow = 1,
+          v;
+        for (let i = 0; i < 60; i++) {
+          v = view(d, ax, ay, az);
+          const unit = (2 * Math.tan((35 * PI) / 360) * d) / H; // world units per px
+          ax += ((v.l + v.r) / 2 - W / 2) * unit;
+          ay += (H * 0.875 - v.b) * unit;
+          if (i > 12) {
+            if (!v.hit && v.t >= 8) break;
+            grow *= 1.03;
+          }
+          d *= ((v.r - v.l) / (W * 0.955)) * grow;
         }
-        const v = view(d, lo);
-        if (v.l >= W * 0.03 && v.r <= W * 0.97 && v.t >= 4 && !v.hit)
-          return { d, ay: lo };
+        if (!best || d + az < best.d + best.az) best = { d, ax, ay, az };
       }
-      return null;
+      return best;
     }
     function resize() {
       W = innerWidth;
@@ -1431,13 +1434,16 @@
       const k = Math.tan((35 * PI) / 360),
         portrait = cam.aspect < 1;
       layoutSign(portrait);
-      aim.y = 3.3 + Math.max(0, 1 - cam.aspect) * 1.8;
-      dist = Math.max(10.6 / 2 / k, 10.4 / 2 / (k * cam.aspect));
-      const fit = portrait && fitPortrait();
-      if (fit) {
+      sway = portrait ? SWAY_PORTRAIT : SWAY;
+      if (portrait) {
+        const fit = fitPortrait();
         dist = fit.d;
-        aim.y = fit.ay;
+        aim.set(fit.ax, fit.ay, fit.az);
+      } else {
+        dist = Math.max(10.6 / 2 / k, 10.4 / 2 / (k * cam.aspect));
+        aim.set(0.9, 3.3, 0);
       }
+      if (U.t.value > idle) yaw = Math.max(-sway, Math.min(sway, yaw));
       const w = Math.max(
           3,
           Math.round(Math.min(CONFIG.cell[res], W / [80, 140, 200][res]) * dpr),
@@ -1479,7 +1485,7 @@
         0.35 + 0.65 * (0.5 + 0.5 * Math.sin(t * 1.6 + 4)),
       );
       if (dt && t > idle)
-        yaw += (Math.sin(t * 0.22) * SWAY - yaw) * Math.min(1, dt * 0.5);
+        yaw += (Math.sin(t * 0.22) * sway - yaw) * Math.min(1, dt * 0.5);
       const p = 0.5 + 0.5 * Math.sin(t * 2.6);
       star.rotation.y = t * 0.5;
       star.scale.setScalar(1 + p * 0.1);
