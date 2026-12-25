@@ -1,0 +1,6 @@
+{
+  "trailingSlash": true,
+  "redirects": [
+    { "source": "/", "destination": "/3d/", "permanent": false }
+  ]
+}
