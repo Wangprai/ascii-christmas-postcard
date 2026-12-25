@@ -1386,7 +1386,8 @@
       },
       { passive: false },
     );
-    cv.onkeydown = (e) => {
+    addEventListener("keydown", (e) => {
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
       const k = {
         ArrowLeft: [-0.1, 0],
         ArrowRight: [0.1, 0],
@@ -1401,7 +1402,7 @@
       else return;
       e.preventDefault();
       redraw();
-    };
+    });
     const label = () => ($("play").textContent = on ? "หยุด" : "เล่น");
     $("play").onclick = () => {
       on = !on;
