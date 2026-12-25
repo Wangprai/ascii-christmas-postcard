@@ -75,7 +75,7 @@ The 2D version (`2d/main.js`) has its own `CONFIG`. Every colour is written as `
 The text can only use letters that exist in `FONT`, plus spaces.
 
 - 3D version: all letters A-Z. Lower case is turned into capitals, and long texts shrink to fit the sign.
-- 2D version: A C E H I M R S T Y.
+- 2D version: all letters A-Z, capitals only. Long texts do not shrink, so keep them about as long as the default.
 
 To add another character, add it to `FONT` as 0s and 1s, row by row, 5 rows high.
 For example, `L:'100100100100111'` is 3 wide and 5 high.
