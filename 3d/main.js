@@ -11,17 +11,34 @@
     bulbColors: ["#ffd27a", "#ffe9c0", "#ff9fb0", "#ffc24a"],
     ornamentColors: ["#e8364f", "#ffb7c6", "#f4c04e", "#b48cf0"],
   };
+  // Block letters for the sign, A-Z. Each string is 5 rows of 0/1, top row first.
   const FONT = {
+    A: "01101001111110011001",
+    B: "11101001111010011110",
+    C: "01111000100010000111",
+    D: "11101001100110011110",
+    E: "11111000111010001111",
+    F: "11111000111010001000",
+    G: "01111000101110010111",
+    H: "10011001111110011001",
+    I: "11111",
+    J: "00110001000110010110",
+    K: "10011010110010101001",
+    L: "10001000100010001111",
     M: "1000111011101011000110001",
-    E: "111100110100111",
-    R: "110101110101101",
-    Y: "101101010010010",
-    C: "111100100100111",
-    H: "101101111101101",
-    I: "111010010010111",
-    S: "111100111001111",
-    T: "111010010010010",
-    A: "010101111101101",
+    N: "1000111001101011001110001",
+    O: "01101001100110010110",
+    P: "11101001111010001000",
+    Q: "01101001100110110111",
+    R: "11101001111010101001",
+    S: "01111000011000011110",
+    T: "1111100100001000010000100",
+    U: "10011001100110010110",
+    V: "1000110001100010101000100",
+    W: "1000110001101011101110001",
+    X: "1000101010001000101010001",
+    Y: "1000101010001000010000100",
+    Z: "11110001011010001111",
   };
   const $ = (id) => document.getElementById(id),
     cv = $("c");
@@ -621,15 +638,15 @@
     add(star, 0, 7.25, 0);
     const halo = dots(1, () => [0, 7.25, 0.3, [1, 0.62, 0.68, 1]], 4.2, 0, 0.6);
 
-    // ของขวัญ: โทนเย็น (น้ำเงิน ม่วง ขาว เงิน) ให้ตัดกับตัวอักษร
-    // กล่องที่เคยอยู่หลังคำว่า MERRY วางชิดขอบใบสนด้านซ้าย ไม่จมในต้นไม้ (ห่างใบสนและโบว์ >= 0.08)
+    // Gifts: cool tones, standing on both sides of the sign. They stay clear of
+    // the tree, the snowman and the sign itself.
     const gifts = [];
     [
-      [-3.6, 0.5, 0.85, 0.65, 0.75, "#2f56c4", 0.3],
-      [-3.07, 1.58, 0.6, 0.5, 0.6, "#f0e6ff", -0.35],
-      [0.65, 2.6, 0.75, 0.85, 0.65, "#7a55d8", 0.15],
-      [-3.55, -0.65, 0.6, 0.95, 0.6, "#aab4d4", 0.7],
-      [1.55, 2.1, 0.55, 0.45, 0.55, "#27408f", -0.2],
+      [-3.2, 3.0, 0.8, 0.65, 0.7, "#2f56c4", 0.3],
+      [-2.8, 3.85, 0.55, 0.45, 0.55, "#f0e6ff", -0.35],
+      [3.65, 4.0, 0.6, 0.5, 0.55, "#7a55d8", 0.2],
+      [-3.75, 2.05, 0.6, 0.95, 0.6, "#aab4d4", 0.7],
+      [4.35, 3.3, 0.55, 0.65, 0.55, "#27408f", -0.25],
     ].forEach(([x, z, w, h, d, c, r], i) => {
       const g = new T.Group();
       gifts.push(g);
@@ -895,86 +912,171 @@
       man.rotation.y = -0.22;
     }
 
-    // ===== ตัวอักษร 3D =====
-    // จอแนวนอน: ข้อความแถวเดียว / จอแนวตั้ง: แบ่ง 2 แถวตรงช่องว่าง
-    // layoutText(portrait) จัดตำแหน่งใหม่ เรียกจาก resize เมื่อสลับแนวจอ
-    let layoutText;
+    // ===== Wooden sign with the greeting =====
+    const sign = new T.Group(),
+      signBox = { value: new T.Vector4() }, // world x min, x max, y min, y max
+      signZ = { value: 0 };
+    let layoutSign;
     {
-      const s = 0.088,
-        chars = [...CONFIG.text],
-        adv = (L) => (FONT[L] ? FONT[L].length / 5 + 1 : 2.4),
-        vox = [];
-      chars.forEach((L, li) => {
-        const f = FONT[L];
-        if (!f) return;
-        const w = f.length / 5;
-        [...f].forEach((b, j) => {
-          if (b === "1") vox.push([j % w, 4 - Math.floor(j / w), li]);
-        });
+      const PX = 0.11, // letter grid step (world units)
+        PY = 0.12,
+        BOLD = 0.13, // stroke width, slightly wider than one grid step
+        GAP = 1.35, // space between letters (grid steps)
+        LEAD = 0.19, // space between the two rows
+        EDGE = 0.21, // bare board left around the text
+        BOTTOM = 0.16, // height of the board above the snow
+        width = (r) =>
+          [...r].reduce(
+            (w, L) => w + (FONT[L] ? FONT[L].length / 5 : 2) + GAP,
+            -GAP,
+          );
+      // Two rows, split at the space that keeps the wider row narrowest
+      const words = CONFIG.text.toUpperCase().split(" ").filter(Boolean);
+      let rows = [words.join(" ")];
+      for (let i = 1; i < words.length; i++) {
+        const r = [words.slice(0, i).join(" "), words.slice(i).join(" ")];
+        if (Math.max(...r.map(width)) < Math.max(...rows.map(width))) rows = r;
+      }
+      const units = Math.max(8, ...rows.map(width)),
+        k = Math.min(1, 46 / units), // long texts shrink to fit the board
+        bw = units * PX * k + EDGE * 2,
+        th = rows.length * PY * 5 + (rows.length - 1) * LEAD,
+        bh = th + EDGE * 2,
+        mid = BOTTOM + bh / 2;
+
+      // Dark walnut planks with fine grain
+      const c = document.createElement("canvas");
+      c.width = 256;
+      c.height = 64;
+      const x = c.getContext("2d");
+      x.fillStyle = "#fff";
+      x.fillRect(0, 0, 256, 64);
+      for (let i = 0; i < 26; i++) {
+        x.strokeStyle = `rgba(0,0,0,${0.08 + 0.14 * Math.abs(Math.sin(i * 5.1))})`;
+        x.beginPath();
+        for (let q = 0; q <= 256; q += 8)
+          x.lineTo(q, i * 2.5 + 1.6 * Math.sin((q / 128) * PI + i * 0.7));
+        x.stroke();
+      }
+      const grain = new T.CanvasTexture(c);
+      grain.encoding = T.sRGBEncoding;
+      const plank = ["#83522e", "#744627", "#8b5833"].map((q) =>
+          std(q, { map: grain, roughness: 0.9 }),
+        ),
+        post = std("#4a2c18", { roughness: 0.95 }),
+        frost = std("#f0f3ff", { roughness: 0.95, emissive: "#1a1d4a" }),
+        n = 5;
+      for (let i = 0; i < n; i++)
+        mesh(
+          new T.BoxGeometry(bw + (i % 2 ? 0.05 : 0), bh / n - 0.012, 0.1),
+          plank[i % 3],
+          i % 2 ? 0.015 : 0,
+          BOTTOM + ((i + 0.5) * bh) / n,
+          0,
+          sign,
+        );
+      mesh(new T.BoxGeometry(bw - 0.04, bh - 0.04, 0.05), post, 0, mid, -0.04, sign);
+      for (const q of [-1, 1]) {
+        mesh(
+          new T.CylinderGeometry(0.09, 0.1, mid + 0.9, 10),
+          post,
+          q * bw * 0.36,
+          (mid + 0.1) / 2 - 0.4,
+          -0.13,
+          sign,
+        );
+        // Snow piled up around the post
+        const g = new T.SphereGeometry(0.3, 20, 12);
+        g.scale(1.3, 0.45, 0.8);
+        mesh(g, frost, q * bw * 0.36, 0, -0.05, sign);
+      }
+      // Snow resting on the top edge, with a few soft drips
+      {
+        const hw = bw / 2 + 0.07,
+          cap = new T.Shape(),
+          m = 60;
+        for (let i = 0; i <= m; i++) {
+          const q = -hw + (i / m) * 2 * hw;
+          cap[i ? "lineTo" : "moveTo"](
+            q,
+            -0.02 - 0.07 * Math.max(0, Math.sin(q * 4.3 + 1) * Math.sin(q * 1.7)),
+          );
+        }
+        for (let i = m; i >= 0; i--) {
+          const u = (i / m) * 2 - 1,
+            q = u * hw;
+          cap.lineTo(
+            q,
+            (0.13 + 0.04 * Math.sin(q * 2.3 + 1) + 0.02 * Math.sin(q * 6.1)) *
+              Math.sqrt(1 - Math.pow(Math.abs(u), 8)),
+          );
+        }
+        mesh(
+          new T.ExtrudeGeometry(cap, {
+            depth: 0.14,
+            bevelThickness: 0.04,
+            bevelSize: 0.03,
+            bevelSegments: 3,
+          }),
+          frost,
+          0,
+          BOTTOM + bh,
+          -0.07,
+          sign,
+        );
+      }
+
+      // Letters: one bright cream, constant glow, no flicker
+      const vox = [];
+      rows.forEach((r, ri) => {
+        let at = -width(r) / 2;
+        for (const L of r) {
+          const f = FONT[L],
+            w = f ? f.length / 5 : 2;
+          if (f)
+            [...f].forEach((b, j) => {
+              if (b === "1")
+                vox.push([
+                  (at + (j % w) + 0.5) * PX * k,
+                  BOTTOM + EDGE + th - ri * (PY * 5 + LEAD) -
+                    (Math.floor(j / w) + 0.5) * PY,
+                ]);
+            });
+          at += w + GAP;
+        }
       });
-      const mat = patch(
-          std("#fff", { roughness: 0.5 }),
-          "",
-          "vE=instanceColor*(.42+.3*sin(uT*2.-instanceMatrix[3].x*1.6));",
-          "vE",
-        ),
-        im = new T.InstancedMesh(
-          new T.BoxGeometry(s * 1.28, s * 1.7, s * 2.4),
-          mat,
-          vox.length,
-        ),
-        cs = ["#ffb020", "#f0203c", "#18a058"];
-      vox.forEach((q, i) => im.setColorAt(i, C(cs[q[2] % 3])));
-      im.castShadow = true;
-      add(im, 0.85, 0, 4.3);
-      // แถวที่เป็นไปได้: [จาก, ถึง) เป็นลำดับตัวอักษรใน CONFIG.text
-      const width = (a, b) => chars.slice(a, b).reduce((t, L) => t + adv(L), 0),
-        gaps = chars.map((L, i) => (FONT[L] ? -1 : i)).filter((i) => i >= 0),
-        cut = gaps.length
-          ? gaps.reduce((p, i) =>
-              Math.max(width(0, i), width(i + 1, chars.length)) <
-              Math.max(width(0, p), width(p + 1, chars.length))
-                ? i
-                : p,
-            )
-          : -1,
-        ONE = [[0, chars.length]],
-        TWO = cut < 0 ? ONE : [[0, cut], [cut + 1, chars.length]];
-      let mode = null;
-      layoutText = (portrait) => {
-        if (portrait === mode) return;
-        mode = portrait;
-        const rows = portrait ? TWO : ONE,
-          at = [],
-          row = [],
-          tot = [],
-          box = [1e9, -1e9, 1e9, -1e9];
-        rows.forEach(([a, b], r) => {
-          let x = 0;
-          for (let i = a; i < b; i++) {
-            at[i] = x;
-            row[i] = r;
-            x += adv(chars[i]);
-          }
-          tot[r] = x;
-        });
-        vox.forEach((q, i) => {
-          const r = row[q[2]],
-            X = (at[q[2]] + q[0] - (tot[r] - 2) / 2) * s * 1.28,
-            Y = q[1] * s * 1.7 + 0.12 + (rows.length - 1 - r) * 1.0;
-          dummy.rotation.set(0, 0, 0);
-          dummy.scale.setScalar(1);
-          dummy.position.set(X, Y, 0);
-          dummy.updateMatrix();
-          im.setMatrixAt(i, dummy.matrix);
-          box[0] = Math.min(box[0], X - s * 0.64);
-          box[1] = Math.max(box[1], X + s * 0.64);
-          box[2] = Math.min(box[2], Y - s * 0.85);
-          box[3] = Math.max(box[3], Y + s * 0.85);
-        });
-        im.instanceMatrix.needsUpdate = true;
-        renderer.shadowMap.needsUpdate = true; // เงาตัวอักษรเปลี่ยนตามตำแหน่ง
-        layoutText.box = box; // กรอบตัวอักษรในพิกัดของกลุ่ม ใช้คำนวณกล้อง
+      const im = new T.InstancedMesh(
+        new T.BoxGeometry(BOLD * k, PY, 0.04),
+        std("#ffe6b0", { roughness: 0.6, emissive: "#ffdf9e", emissiveIntensity: 0.8 }),
+        vox.length,
+      );
+      vox.forEach(([X, Y], i) => {
+        dummy.rotation.set(0, 0, 0);
+        dummy.scale.setScalar(1);
+        dummy.position.set(X, Y, 0.07);
+        dummy.updateMatrix();
+        im.setMatrixAt(i, dummy.matrix);
+      });
+      sign.add(im);
+      add(sign, 0.45, gh(0.45, 4.7), 4.7);
+      signZ.value = sign.position.z;
+
+      // Phones show the sign smaller, so it stands a little taller in portrait.
+      // Called from resize.
+      layoutSign = (portrait) => {
+        const u = portrait ? 1.1 : 1,
+          v = portrait ? 1.35 : 1,
+          { x, y } = sign.position;
+        if (sign.scale.y !== v) {
+          sign.scale.set(u, v, 1);
+          renderer.shadowMap.needsUpdate = true;
+        }
+        signBox.value.set(
+          x - (bw / 2) * u,
+          x + (bw / 2) * u,
+          y + BOTTOM * v,
+          y + (BOTTOM + bh) * v,
+        );
       };
     }
 
@@ -990,9 +1092,17 @@
           new T.ShaderMaterial({
             transparent: true,
             depthWrite: false,
-            uniforms: { uT: U.t, wd: U.wind, px: U.px },
+            uniforms: {
+              uT: U.t,
+              wd: U.wind,
+              px: U.px,
+              uB: signBox,
+              uZ: signZ,
+            },
+            // The last step fades out flakes that would pass in front of the sign:
+            // k > 1 means the flake is between the camera and the board.
             vertexShader:
-              "uniform float uT,wd,px;varying float a;void main(){float s=fract(position.x*91.7);vec3 p=fract(position+vec3(wd*.05*(1.+s)+sin(uT*.6+s*40.)*.012,-uT*(.045+.05*s),cos(uT*.5+s*30.)*.012));p=(p-vec3(.5,0.,.5))*vec3(26.,13.,24.);p.y-=.3;vec4 v=viewMatrix*vec4(p,1.);gl_Position=projectionMatrix*v;a=smoothstep(2.,5.,-v.z);gl_PointSize=(.07+.07*s)*px/-v.z;}",
+              "uniform float uT,wd,px,uZ;uniform vec4 uB;varying float a;void main(){float s=fract(position.x*91.7);vec3 p=fract(position+vec3(wd*.05*(1.+s)+sin(uT*.6+s*40.)*.012,-uT*(.045+.05*s),cos(uT*.5+s*30.)*.012));p=(p-vec3(.5,0.,.5))*vec3(26.,13.,24.);p.y-=.3;vec4 v=viewMatrix*vec4(p,1.);gl_Position=projectionMatrix*v;a=smoothstep(2.,5.,-v.z);gl_PointSize=(.07+.07*s)*px/-v.z;vec3 e=cameraPosition;float k=(uZ-e.z)/(p.z-e.z);vec2 h=e.xy+(p.xy-e.xy)*k,o=max(uB.xz-h,h-uB.yw);if(k>1.){float r=(.035+.035*s)*k;a*=smoothstep(r,r+.3,max(o.x,o.y));}}",
             fragmentShader:
               "varying float a;void main(){float d=length(gl_PointCoord-.5)*2.;gl_FragColor=vec4(vec3(.9,.94,1.),a*smoothstep(1.,.3,d));\n#include <encodings_fragment>\n}",
           }),
@@ -1188,11 +1298,10 @@
       armR.updateMatrixWorld(true);
       // ของขวัญ: ใช้จุดกึ่งกลางกล่อง (ไม่ให้หลุดจอทั้งใบ ปล่อยให้ชิดขอบได้)
       gifts.forEach((g) => pts.push(box.setFromObject(g).getCenter(V(0, 0, 0))));
-      // ข้อความ (กลุ่มอยู่ที่ x 0.85, z 4.3)
-      const [x0, x1, y0, y1] = layoutText.box;
+      // Sign: corners of the board
+      const { x: x0, y: x1, z: y0, w: y1 } = signBox.value;
       for (const x of [x0, x1])
-        for (const y of [y0, y1])
-          for (const z of [-0.11, 0.11]) pts.push(V(0.85 + x, y, 4.3 + z));
+        for (const y of [y0 - 0.3, y1]) pts.push(V(x, y, signZ.value));
       const view = (d, ay) => {
         let l = 1e9,
           r = -1e9,
@@ -1250,7 +1359,7 @@
       cam.updateProjectionMatrix();
       const k = Math.tan((35 * PI) / 360),
         portrait = cam.aspect < 1;
-      layoutText(portrait);
+      layoutSign(portrait);
       aim.y = 3.3 + Math.max(0, 1 - cam.aspect) * 1.8;
       dist = Math.max(10.6 / 2 / k, 10.4 / 2 / (k * cam.aspect));
       const fit = portrait && fitPortrait();
