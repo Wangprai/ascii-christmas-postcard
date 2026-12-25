@@ -61,7 +61,6 @@
     dpr,
     back,
     buf,
-    bgText,
     flakes = [],
     level = 1,
     wind = 0,
@@ -383,7 +382,6 @@
     snowman();
     banner();
     for (let i = 0; i < base.length; i++) if (buf[i]) base[i] = null;
-    bgText = base;
     back = document.createElement("canvas");
     back.width = cv.width;
     back.height = cv.height;
@@ -540,12 +538,6 @@
       r.onchange = () => set(i);
     });
   const setText = (id, s) => ($(id).querySelector("span").textContent = s);
-  let copyTimer;
-  const copied = (ok) => {
-    setText("copy", ok ? "Copied" : "Copy failed");
-    clearTimeout(copyTimer);
-    copyTimer = setTimeout(() => setText("copy", "Copy frame"), 1600);
-  };
 
   const label = () => {
     setText("play", on ? "Pause" : "Play");
@@ -560,23 +552,6 @@
     seed();
     frame(0);
   });
-  $("copy").onclick = async () => {
-    let s = "";
-    for (let y = 0; y < rows; y++) {
-      let l = "";
-      for (let x = 0; x < cols; x++) {
-        const i = y * cols + x;
-        l += (buf[i] || bgText[i] || " ")[0];
-      }
-      s += l.trimEnd() + "\n";
-    }
-    try {
-      await navigator.clipboard.writeText(s);
-      copied(true);
-    } catch {
-      copied(false);
-    }
-  };
   cv.onpointerdown = (e) => {
     wind = e.clientX < W / 2 ? 1.6 : -1.6;
   };

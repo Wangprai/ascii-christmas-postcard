@@ -86,12 +86,6 @@
       r.onchange = () => set(i);
     });
   const setText = (id, s) => ($(id).querySelector("span").textContent = s);
-  let copyTimer;
-  const copied = (ok) => {
-    setText("copy", ok ? "Copied" : "Copy failed");
-    clearTimeout(copyTimer);
-    copyTimer = setTimeout(() => setText("copy", "Copy frame"), 1600);
-  };
 
   const start = () => {
     const T = THREE,
@@ -1599,7 +1593,7 @@
     };
     segment("view", 0, (i) => {
       ascii = i === 0;
-      $("detail").disabled = $("copy").disabled = !ascii;
+      $("detail").disabled = !ascii;
       draw(0);
     });
     segment("detail", res, (i) => {
@@ -1612,23 +1606,6 @@
       setSnow();
       draw(0);
     });
-    $("copy").onclick = async () => {
-      const b = new Uint8Array(cols * rows * 4);
-      renderer.readRenderTargetPixels(rtA, 0, 0, cols, rows, b);
-      let s = "";
-      for (let y = rows - 1; y >= 0; y--) {
-        let l = "";
-        for (let x = 0; x < cols; x++)
-          l += GL[b[(y * cols + x) * 4 + 3]] || " ";
-        s += l.trimEnd() + "\n";
-      }
-      try {
-        await navigator.clipboard.writeText(s);
-        copied(true);
-      } catch {
-        copied(false);
-      }
-    };
     addEventListener("resize", resize);
     // Colours written as hex must become linear before lighting
     {
@@ -1676,8 +1653,7 @@
   } catch (e) {
     console.error(e);
     // Nothing to control without a scene
-    for (const q of card.querySelectorAll("fieldset, .actions button"))
-      q.disabled = true;
+    for (const q of card.querySelectorAll("fieldset, #play")) q.disabled = true;
     const m = $("msg");
     if (m)
       m.textContent = noWebGL(e)

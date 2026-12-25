@@ -7,12 +7,6 @@ A Christmas tree and a snowman in ASCII, in colour and in motion.
 Unzip the files and double-click `3d/index.html` or `2d/index.html`.
 There is nothing to install and no internet connection is needed. The 3D version needs a browser with WebGL2 turned on.
 
-In some browsers the "Copy frame" button only works through a web server:
-
-    python3 -m http.server 8000
-
-Then open http://localhost:8000/3d/
-
 ## Structure
 
     3d/index.html       page and control card of the 3D version
@@ -34,7 +28,6 @@ On a phone held sideways the card starts folded so it does not cover the scene.
 | Detail (3D version only, off in the 3D view) | Normal, High, Ultra |
 | Snow | Light, Medium, Heavy |
 | Pause / Play | stops and resumes the animation |
-| Copy frame | copies the current frame as text (off in the 3D view) |
 
 With the keyboard, Tab moves between the controls and the arrow keys change the selected option.
 

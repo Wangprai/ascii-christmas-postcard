@@ -154,19 +154,13 @@ button:focus-visible,
 #fold:focus-visible {
   outline-offset: -3px;
 }
-.actions {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 8px;
+#play {
   margin-top: 2px;
-}
-.actions button {
   display: flex;
   align-items: center;
   justify-content: center;
   gap: 6px;
   border-color: rgba(150, 162, 232, 0.4);
-  white-space: nowrap;
 }
 svg {
   display: block;
@@ -180,7 +174,7 @@ svg {
   stroke-linecap: round;
   stroke-linejoin: round;
 }
-.actions svg {
+#play svg {
   margin: 0;
 }
 #card.closed .chevron {

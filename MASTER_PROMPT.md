@@ -1,6 +1,6 @@
 # Master Prompt: ASCII Christmas 3D
 
-Copy the text in the box and use it as it is. Only change the values in [ ].
+Give the text in the box to an AI as it is. Only change the values in [ ].
 
 ```text
 # Role
@@ -55,7 +55,7 @@ A snowy pine forest at night. Warm light from the tree against cool blue moonlig
 - Can be rotated, zoomed and used with the keyboard
 - One control card with a title and a fold button. Every option is visible at the same time
   as segmented controls: View (ASCII, 3D), Detail (Normal, High, Ultra), Snow (Light, Medium, Heavy).
-  Below them, Pause/Play and Copy frame (copies the picture as text) with inline SVG icons
+  Below them, a full-width Pause/Play button with an inline SVG icon
 - Wide screens: card about 260px wide, top left, open.
   Below 640px: a round button, top right, opens the card from the bottom of the screen
 - Buttons at least 44px high, visible keyboard focus.
