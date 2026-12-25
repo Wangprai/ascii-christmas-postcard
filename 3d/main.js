@@ -74,9 +74,11 @@
     )
       closeSheet();
   });
-  // Wide screens start open, phones start with the round button. A phone held
-  // sideways starts folded, otherwise the card would cover the scene.
-  const low = matchMedia("(max-height: 479.98px)");
+  // Wide screens start open, phones start with the round button. Low windows
+  // start folded, otherwise the card would cover the sign.
+  const low = matchMedia(
+    "(max-height: 479.98px), (max-height: 639.98px) and (max-width: 1299.98px)",
+  );
   phone.onchange = low.onchange = () =>
     showCard(!phone.matches && !low.matches);
   phone.onchange();

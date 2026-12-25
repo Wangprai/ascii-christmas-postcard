@@ -19,8 +19,9 @@ There is nothing to install and no internet connection is needed. The 3D version
 ## Control card
 
 On wide screens the card sits in the top left corner and is open. The arrow next to the title folds it.
-Below 640px it starts as a round button in the top right corner. The button opens the card from the bottom of the screen. Close it with the X, a tap outside the card, or Esc.
-On a phone held sideways the card starts folded so it does not cover the scene.
+Below 640px it starts as a red Christmas bauble in the top right corner. The bauble opens the card from the bottom of the screen. Close it with the X, a tap outside the card, or Esc.
+In low windows, such as a phone held sideways, the card starts folded so it does not cover the sign.
+The snow, lights, holly and candy cane line are decoration only. The lights stop twinkling when the system asks for reduced motion.
 
 | Control | Options |
 |---|---|

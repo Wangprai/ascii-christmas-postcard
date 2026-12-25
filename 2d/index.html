@@ -20,13 +20,42 @@
       aria-expanded="false"
     >
       <svg viewBox="0 0 24 24" aria-hidden="true">
-        <path d="M4 7h9M19 7h1M4 17h1M11 17h9M16 4.5v5M8 14.5v5" />
+        <path d="M5 7h14M5 12h14M5 17h14" />
       </svg>
     </button>
     <div id="scrim"></div>
     <section id="card" aria-labelledby="title">
+      <div class="deco" aria-hidden="true">
+        <svg class="wire" viewBox="0 0 260 20" preserveAspectRatio="none">
+          <path d="M0 3Q43 17 87 4Q130 17 173 4Q217 17 260 3" />
+        </svg>
+        <i></i><i></i><i></i><i></i><i></i><i></i>
+        <svg class="cap" viewBox="0 0 268 32" preserveAspectRatio="none">
+          <path
+            class="shade"
+            transform="translate(0 1.8)"
+            d="M2 17C2 10 8 7 16 8C22 3 34 2 42 6C52 1 70 2 78 7C88 4 98 5 104 8C116 2 136 1 146 6C158 4 166 6 172 8C182 3 200 1 212 6C222 3 234 4 242 8C254 5 266 9 266 17C266 22 262 26 258 25C254 24 254 19 249 19C243 19 240 21 235 20C229 19 228 18 222 18C212 18 206 20 198 19C190 18 188 19 185 20C181 21 182 29 178 29C174 29 174 20 168 19C160 18 156 20 148 20C142 20 140 17 130 17C120 17 118 21 112 21C106 21 104 18 98 19C92 20 93 27 89 27C85 27 85 20 79 19C70 18 58 21 48 20C38 19 34 17 28 19C22 21 20 28 15 28C10 28 10 22 6 22C3 22 2 20 2 17Z"
+          />
+          <path
+            d="M2 17C2 10 8 7 16 8C22 3 34 2 42 6C52 1 70 2 78 7C88 4 98 5 104 8C116 2 136 1 146 6C158 4 166 6 172 8C182 3 200 1 212 6C222 3 234 4 242 8C254 5 266 9 266 17C266 22 262 26 258 25C254 24 254 19 249 19C243 19 240 21 235 20C229 19 228 18 222 18C212 18 206 20 198 19C190 18 188 19 185 20C181 21 182 29 178 29C174 29 174 20 168 19C160 18 156 20 148 20C142 20 140 17 130 17C120 17 118 21 112 21C106 21 104 18 98 19C92 20 93 27 89 27C85 27 85 20 79 19C70 18 58 21 48 20C38 19 34 17 28 19C22 21 20 28 15 28C10 28 10 22 6 22C3 22 2 20 2 17Z"
+          />
+        </svg>
+      </div>
       <header>
-        <h1 id="title">ASCII Christmas</h1>
+        <h1 id="title">
+          <svg class="holly" viewBox="0 0 28 24" aria-hidden="true">
+            <path
+              d="M13 14C11 15 10 13 8 15C7 13 5 14 3 13C4 11 2 10 1 8C3 8 4 6 6 7C6 5 9 5 10 7C12 7 12 10 13 14Z"
+            />
+            <path
+              d="M15 14C17 15 18 13 20 15C21 13 23 14 25 13C24 11 26 10 27 8C25 8 24 6 22 7C22 5 19 5 18 7C16 7 16 10 15 14Z"
+            />
+            <circle cx="11.2" cy="16" r="3" />
+            <circle cx="16.8" cy="16" r="3" />
+            <circle cx="14" cy="20" r="3" />
+          </svg>
+          ASCII Christmas
+        </h1>
         <button
           id="fold"
           type="button"
@@ -42,6 +71,7 @@
           </svg>
         </button>
       </header>
+      <div class="candy" aria-hidden="true"></div>
       <div id="panel">
         <fieldset id="snow">
           <legend>Snow</legend>

@@ -56,9 +56,14 @@ A snowy pine forest at night. Warm light from the tree against cool blue moonlig
 - One control card with a title and a fold button. Every option is visible at the same time
   as segmented controls: View (ASCII, 3D), Detail (Normal, High, Ultra), Snow (Light, Medium, Heavy).
   Below them, a full-width Pause/Play button with an inline SVG icon
+- Christmas look for the card: dark pine green #0f3d2a, cream text #fff4e0, thin gold border #d9b45b,
+  red #c8203a for the selected option and the Pause/Play button.
+  Uneven snow with a few drips on the top edge, a string of 6-8 slowly twinkling lights below it,
+  holly next to the title and one thin candy cane line under the header.
+  Decorations are inline SVG or CSS, never clickable, hidden from screen readers and never cover a button
 - Wide screens: card about 260px wide, top left, open.
-  Below 640px: a round button, top right, opens the card from the bottom of the screen
-- Buttons at least 44px high, visible keyboard focus.
+  Below 640px: a round button that looks like a red bauble with a gold cap, top right, opens the card from the bottom of the screen
+- Buttons at least 44px high, text contrast at least 4.5:1, visible keyboard focus.
   Arrow keys inside the card do not rotate the camera
 - No backdrop-filter, because it makes phones stutter
 
