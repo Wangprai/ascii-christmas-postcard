@@ -625,6 +625,7 @@
 
     // ของขวัญ: โทนเย็น (น้ำเงิน ม่วง ขาว เงิน) ให้ตัดกับตัวอักษร
     // กล่องที่เคยอยู่หลังคำว่า MERRY วางชิดขอบใบสนด้านซ้าย ไม่จมในต้นไม้ (ห่างใบสนและโบว์ >= 0.08)
+    const gifts = [];
     [
       [-3.6, 0.5, 0.85, 0.65, 0.75, "#2f56c4", 0.3],
       [-3.07, 1.58, 0.6, 0.5, 0.6, "#f0e6ff", -0.35],
@@ -633,6 +634,7 @@
       [1.55, 2.1, 0.55, 0.45, 0.55, "#27408f", -0.2],
     ].forEach(([x, z, w, h, d, c, r], i) => {
       const g = new T.Group();
+      gifts.push(g);
       mesh(
         new T.BoxGeometry(w, h, d),
         std(c, { roughness: 0.5 }),
@@ -896,21 +898,21 @@
     }
 
     // ===== ตัวอักษร 3D =====
+    // จอแนวนอน: ข้อความแถวเดียว / จอแนวตั้ง: แบ่ง 2 แถวตรงช่องว่าง
+    // layoutText(portrait) จัดตำแหน่งใหม่ เรียกจาก resize เมื่อสลับแนวจอ
+    let layoutText;
     {
       const s = 0.088,
+        chars = [...CONFIG.text],
+        adv = (L) => (FONT[L] ? FONT[L].length / 5 + 1 : 2.4),
         vox = [];
-      let x = 0;
-      [...CONFIG.text].forEach((L, li) => {
+      chars.forEach((L, li) => {
         const f = FONT[L];
-        if (!f) {
-          x += 2.4;
-          return;
-        }
+        if (!f) return;
         const w = f.length / 5;
         [...f].forEach((b, j) => {
-          if (b === "1") vox.push([x + (j % w), 4 - Math.floor(j / w), li]);
+          if (b === "1") vox.push([j % w, 4 - Math.floor(j / w), li]);
         });
-        x += w + 1;
       });
       const mat = patch(
           std("#fff", { roughness: 0.5 }),
@@ -924,17 +926,58 @@
           vox.length,
         ),
         cs = ["#ffb020", "#f0203c", "#18a058"];
-      vox.forEach((q, i) => {
-        const X = (q[0] - (x - 2) / 2) * s * 1.28;
-        dummy.rotation.set(0, 0, 0);
-        dummy.scale.setScalar(1);
-        dummy.position.set(X, q[1] * s * 1.7 + 0.12, 0);
-        dummy.updateMatrix();
-        im.setMatrixAt(i, dummy.matrix);
-        im.setColorAt(i, C(cs[q[2] % 3]));
-      });
+      vox.forEach((q, i) => im.setColorAt(i, C(cs[q[2] % 3])));
       im.castShadow = true;
       add(im, 0.85, 0, 4.3);
+      // แถวที่เป็นไปได้: [จาก, ถึง) เป็นลำดับตัวอักษรใน CONFIG.text
+      const width = (a, b) => chars.slice(a, b).reduce((t, L) => t + adv(L), 0),
+        gaps = chars.map((L, i) => (FONT[L] ? -1 : i)).filter((i) => i >= 0),
+        cut = gaps.length
+          ? gaps.reduce((p, i) =>
+              Math.max(width(0, i), width(i + 1, chars.length)) <
+              Math.max(width(0, p), width(p + 1, chars.length))
+                ? i
+                : p,
+            )
+          : -1,
+        ONE = [[0, chars.length]],
+        TWO = cut < 0 ? ONE : [[0, cut], [cut + 1, chars.length]];
+      let mode = null;
+      layoutText = (portrait) => {
+        if (portrait === mode) return;
+        mode = portrait;
+        const rows = portrait ? TWO : ONE,
+          at = [],
+          row = [],
+          tot = [],
+          box = [1e9, -1e9, 1e9, -1e9];
+        rows.forEach(([a, b], r) => {
+          let x = 0;
+          for (let i = a; i < b; i++) {
+            at[i] = x;
+            row[i] = r;
+            x += adv(chars[i]);
+          }
+          tot[r] = x;
+        });
+        vox.forEach((q, i) => {
+          const r = row[q[2]],
+            X = (at[q[2]] + q[0] - (tot[r] - 2) / 2) * s * 1.28,
+            Y = q[1] * s * 1.7 + 0.12 + (rows.length - 1 - r) * 1.0;
+          dummy.rotation.set(0, 0, 0);
+          dummy.scale.setScalar(1);
+          dummy.position.set(X, Y, 0);
+          dummy.updateMatrix();
+          im.setMatrixAt(i, dummy.matrix);
+          box[0] = Math.min(box[0], X - s * 0.64);
+          box[1] = Math.max(box[1], X + s * 0.64);
+          box[2] = Math.min(box[2], Y - s * 0.85);
+          box[3] = Math.max(box[3], Y + s * 0.85);
+        });
+        im.instanceMatrix.needsUpdate = true;
+        renderer.shadowMap.needsUpdate = true; // เงาตัวอักษรเปลี่ยนตามตำแหน่ง
+        layoutText.box = box; // กรอบตัวอักษรในพิกัดของกลุ่ม ใช้คำนวณกล้อง
+      };
     }
 
     // ===== หิมะ =====
@@ -1100,6 +1143,105 @@
       scene.fog.near = d + 2;
       scene.fog.far = d + 34;
     }
+    // มุมที่กล้องแกว่งไปได้สูงสุดตอนไม่มีคนควบคุม (ใช้ใน draw)
+    const SWAY = 0.6;
+    // จอแนวตั้ง: หา dist กับ aim.y ที่ทำให้ต้นไม้ ตุ๊กตาหิมะ และข้อความอยู่ในจอครบ
+    // แม้กล้องแกว่งสุดทั้งสองด้าน (+-SWAY) และไม่ถูกแถบปุ่มบัง (ของขวัญบังคับแค่
+    // จุดกึ่งกลางกล่อง) พื้นหิมะว่างใต้ข้อความเหลือประมาณ 7% ของความสูงจอ (ไม่เกิน 15%)
+    function fitPortrait() {
+      const pts = [],
+        box = new T.Box3(),
+        q = V(0, 0, 0),
+        pc = new T.PerspectiveCamera(35, cam.aspect, 0.1, 200),
+        nav = document.querySelector("nav").getBoundingClientRect();
+      // ต้นไม้: วงรอบโคนต้น (ใบสนกว้างสุดประมาณ 3.15) และดาวยอดต้น
+      for (let i = 0; i < 12; i++) {
+        const a = (i / 12) * 2 * PI;
+        pts.push(V(Math.cos(a) * 3.15, 0.5, Math.sin(a) * 3.15));
+      }
+      pts.push(V(0, 8.1, 0), V(-0.9, 7.25, 0), V(0.9, 7.25, 0));
+      scene.updateMatrixWorld(true);
+      // ตุ๊กตาหิมะ: วงรอบลูกบอลแต่ละลูกกับหมวก และแขนขวาที่ท่าโบกสุดสองมุม
+      for (const [r, y] of [
+        [1.04, 0.85],
+        [0.76, 2.22],
+        [0.58, 3.28],
+        [0.66, 3.7],
+      ])
+        for (let i = 0; i < 16; i++) {
+          const a = (i / 16) * 2 * PI;
+          pts.push(man.localToWorld(V(Math.cos(a) * r, y, Math.sin(a) * r)));
+        }
+      pts.push(man.localToWorld(V(0, 4.5, 0)), man.localToWorld(V(0, -0.05, 0)));
+      const rz = armR.rotation.z;
+      armR.children.forEach((m) => {
+        m.geometry.computeBoundingBox();
+        box.union(m.geometry.boundingBox);
+      });
+      for (const z of [0.37, 1.13]) {
+        armR.rotation.z = z;
+        armR.updateMatrixWorld(true);
+        for (const x of [box.min.x, box.max.x])
+          for (const y of [box.min.y, box.max.y])
+            for (const w of [box.min.z, box.max.z])
+              pts.push(armR.localToWorld(V(x, y, w)));
+      }
+      armR.rotation.z = rz;
+      armR.updateMatrixWorld(true);
+      // ของขวัญ: ใช้จุดกึ่งกลางกล่อง (ไม่ให้หลุดจอทั้งใบ ปล่อยให้ชิดขอบได้)
+      gifts.forEach((g) => pts.push(box.setFromObject(g).getCenter(V(0, 0, 0))));
+      // ข้อความ (กลุ่มอยู่ที่ x 0.85, z 4.3)
+      const [x0, x1, y0, y1] = layoutText.box;
+      for (const x of [x0, x1])
+        for (const y of [y0, y1])
+          for (const z of [-0.11, 0.11]) pts.push(V(0.85 + x, y, 4.3 + z));
+      const view = (d, ay) => {
+        let l = 1e9,
+          r = -1e9,
+          t = 1e9,
+          b = -1e9,
+          hit = false;
+        for (const yw of [-SWAY, 0, SWAY]) {
+          pc.position.set(
+            aim.x + Math.sin(yw) * Math.cos(0.1) * d,
+            ay + Math.sin(0.1) * d - 1.1 * 0.9,
+            aim.z + Math.cos(yw) * Math.cos(0.1) * d,
+          );
+          pc.lookAt(aim.x, ay, aim.z);
+          pc.updateMatrixWorld();
+          for (const p of pts) {
+            q.copy(p).project(pc);
+            const X = ((q.x + 1) / 2) * W,
+              Y = ((1 - q.y) / 2) * H;
+            l = Math.min(l, X);
+            r = Math.max(r, X);
+            t = Math.min(t, Y);
+            b = Math.max(b, Y);
+            if (
+              X > nav.left - 6 &&
+              X < nav.right + 6 &&
+              Y > nav.top - 6 &&
+              Y < nav.bottom + 6
+            )
+              hit = true;
+          }
+        }
+        return { l, r, t, b, hit };
+      };
+      for (let d = 12; d < 120; d *= 1.01) {
+        let lo = 1,
+          hi = 25;
+        for (let i = 0; i < 30; i++) {
+          const m = (lo + hi) / 2;
+          if (view(d, m).b > H * 0.93) hi = m;
+          else lo = m;
+        }
+        const v = view(d, lo);
+        if (v.l >= W * 0.03 && v.r <= W * 0.97 && v.t >= 4 && !v.hit)
+          return { d, ay: lo };
+      }
+      return null;
+    }
     function resize() {
       W = innerWidth;
       H = innerHeight;
@@ -1108,9 +1250,16 @@
       renderer.setSize(W, H, false);
       cam.aspect = W / H;
       cam.updateProjectionMatrix();
-      const k = Math.tan((35 * PI) / 360);
+      const k = Math.tan((35 * PI) / 360),
+        portrait = cam.aspect < 1;
+      layoutText(portrait);
       aim.y = 3.3 + Math.max(0, 1 - cam.aspect) * 1.8;
       dist = Math.max(10.6 / 2 / k, 10.4 / 2 / (k * cam.aspect));
+      const fit = portrait && fitPortrait();
+      if (fit) {
+        dist = fit.d;
+        aim.y = fit.ay;
+      }
       const w = Math.max(
           3,
           Math.round(Math.min(CONFIG.cell[res], W / [80, 140, 200][res]) * dpr),
@@ -1152,7 +1301,7 @@
         0.35 + 0.65 * (0.5 + 0.5 * Math.sin(t * 1.6 + 4)),
       );
       if (dt && t > idle)
-        yaw += (Math.sin(t * 0.22) * 0.6 - yaw) * Math.min(1, dt * 0.5);
+        yaw += (Math.sin(t * 0.22) * SWAY - yaw) * Math.min(1, dt * 0.5);
       const p = 0.5 + 0.5 * Math.sin(t * 2.6);
       star.rotation.y = t * 0.5;
       star.scale.setScalar(1 + p * 0.1);
