@@ -2,6 +2,14 @@
 
 A Christmas tree and a snowman in ASCII, in colour and in motion.
 
+![3D version on a wide screen: a lit Christmas tree, a snowman and a wooden sign that says Merry Christmas, drawn in ASCII](docs/3d-1280x800.png)
+
+![2D version on a wide screen: a Christmas tree and a snowman drawn with coloured characters](docs/2d-1280x800.png)
+
+| 3D on a phone | 2D on a phone |
+|---|---|
+| <img src="docs/3d-390x844.png" width="260" alt="3D version on a phone in portrait"> | <img src="docs/2d-390x844.png" width="260" alt="2D version on a phone in portrait"> |
+
 ## How to open it
 
 Unzip the files and double-click `3d/index.html` or `2d/index.html`.
@@ -14,9 +22,14 @@ There is nothing to install and no internet connection is needed. The 3D version
     3d/main.js          models, lights, animation and the shader that turns the scene into ASCII
     3d/lib/             Three.js r128 (MIT License)
     2d/                 2D version, uses no library
+    docs/               screenshots used in this file
     MASTER_PROMPT.md    prompt for having an AI build a scene like this one
 
 ## Control card
+
+| Wide screen | Phone |
+|---|---|
+| <img src="docs/card-wide.png" width="290" alt="Open control card on a wide screen"> | <img src="docs/card-phone.png" width="260" alt="Control card opened from the bottom of a phone screen"> |
 
 On wide screens the card sits in the top left corner and is open. The arrow next to the title folds it.
 Below 640px it starts as a red Christmas bauble in the top right corner. The bauble opens the card from the bottom of the screen. Close it with the X, a tap outside the card, or Esc.
