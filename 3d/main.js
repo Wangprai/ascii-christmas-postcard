@@ -692,16 +692,18 @@
     const halo = dots(1, () => [0, 7.25, 0.3, [1, 0.62, 0.68, 1]], 4.2, 0, 0.6);
 
     // Gifts: cool tones, standing on both sides of the sign. They stay clear of
-    // the tree, the snowman and the sign itself.
+    // the tree, the snowman and the sign itself. The first two columns are the
+    // places [x, z] in landscape and portrait, used by layoutSign.
     const gifts = [];
     [
-      [-2.85, 2.95, 0.8, 0.65, 0.7, "#2f56c4", 0.3],
-      [-2.5, 3.75, 0.55, 0.45, 0.55, "#f0e6ff", -0.35],
-      [3.95, 4.0, 0.6, 0.5, 0.55, "#7a55d8", 0.2],
-      [-3.05, 2.05, 0.6, 0.95, 0.6, "#aab4d4", 0.7],
-      [4.5, 3.2, 0.55, 0.65, 0.55, "#27408f", -0.25],
-    ].forEach(([x, z, w, h, d, c, r], i) => {
+      [[-2.5, 3.2], [-2.5, 4.7], 0.8, 0.65, 0.7, "#2f56c4", 0.3],
+      [[-1.9, 4.0], [-2.3, 5.6], 0.55, 0.45, 0.55, "#f0e6ff", -0.35],
+      [[3.3, 4.05], [3.75, 5.7], 0.6, 0.5, 0.55, "#7a55d8", 0.2],
+      [[-2.95, 2.3], [-2.6, 3.75], 0.6, 0.95, 0.6, "#aab4d4", 0.7],
+      [[3.95, 3.3], [4.2, 4.85], 0.55, 0.65, 0.55, "#27408f", -0.25],
+    ].forEach(([wide, tall, w, h, d, c, r], i) => {
       const g = new T.Group();
+      g.at = [wide, tall];
       gifts.push(g);
       mesh(
         new T.BoxGeometry(w, h, d),
@@ -717,7 +719,7 @@
       const b = bow(0.8, m);
       add(b, 0, h + 0.1, 0, g);
       b.rotation.x = -0.9;
-      add(g, x, gh(x, z) - 0.04, z);
+      scene.add(g);
       g.rotation.y = r;
     });
 
@@ -1126,19 +1128,26 @@
         im.setMatrixAt(i, dummy.matrix);
       });
       sign.add(im);
-      add(sign, 0.7, gh(0.7, 4.7), 4.7);
-      signZ.value = sign.position.z;
+      scene.add(sign);
 
-      // Phones show the sign smaller, so it stands a little taller in portrait.
-      // Called from resize.
+      // Places the sign and the gifts, called from resize. In portrait the sign
+      // is a little taller for its width, so that phones can show the letters,
+      // and stands closer to the camera, which puts it lower in front of the tree.
+      let last;
       layoutSign = (portrait) => {
-        const u = portrait ? 1.1 : 1,
-          v = portrait ? 1.5 : 1,
-          { x, y } = sign.position;
-        if (sign.scale.y !== v) {
-          sign.scale.set(u, v, 1);
-          renderer.shadowMap.needsUpdate = true;
+        if (portrait === last) return;
+        last = portrait;
+        const [u, v, z] = portrait ? [0.95, 1.3, 6.4] : [0.75, 0.75, 4.7],
+          x = 0.7,
+          y = gh(x, z);
+        sign.scale.set(u, v, 1);
+        sign.position.set(x, y, z);
+        signZ.value = z;
+        for (const g of gifts) {
+          const [gx, gz] = g.at[+portrait];
+          g.position.set(gx, gh(gx, gz) - 0.04, gz);
         }
+        renderer.shadowMap.needsUpdate = true;
         signBox.value.set(
           x - (bw / 2) * u,
           x + (bw / 2) * u,
@@ -1326,7 +1335,7 @@
     let sway = SWAY;
     // Portrait: find the closest camera that keeps the tree, snowman, gifts and
     // sign on screen at both ends of the swing, clear of the open menu, with
-    // about 13% of the screen height left as snow below the sign.
+    // about 7% of the screen height left as snow below the sign.
     function fitPortrait(ui) {
       const pts = [],
         base = [], // lower corners of the sign
@@ -1411,7 +1420,7 @@
           v = view(d, ax, ay, az);
           const unit = (2 * Math.tan((35 * PI) / 360) * d) / H; // world units per px
           ax += ((v.l + v.r) / 2 - W / 2) * unit;
-          ay += (H * 0.875 - v.b) * unit;
+          ay += (H * 0.935 - v.b) * unit;
           if (i > 12) {
             if (!v.hit && v.t >= 8) break;
             grow *= 1.03;

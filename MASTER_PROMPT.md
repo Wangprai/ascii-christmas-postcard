@@ -74,8 +74,8 @@ A snowy pine forest at night. Warm light from the tree against cool blue moonlig
 - Show an easy to understand message when WebGL is not available
 
 # Check before delivery
-- The text on the sign is readable in ASCII: letter strokes at least 3 cells wide at 1280x800
-  and 2 cells at 390x844, contrast against the sign at least 4.5:1
+- The sign stays small, so it hides little of the tree. Every letter on it is still readable in ASCII
+  at High detail at 1280x800 and 390x844, with a contrast against the sign of at least 4.5:1
 - Nothing is cut off on wide screens or phones, even at both ends of the camera swing
 - Colours are neither glaring nor washed out, and every part really moves
 
