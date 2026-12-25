@@ -26,28 +26,213 @@ canvas {
   display: block;
   touch-action: manipulation;
 }
-nav {
+
+/* Control card: top left on wide screens, a bottom sheet below 640px.
+   No backdrop-filter: blurring an animated canvas is slow on phones. */
+#card {
   position: fixed;
   top: 12px;
-  right: 12px;
-  display: flex;
-  gap: 8px;
+  left: 12px;
+  width: 260px;
+  max-height: calc(100vh - 24px);
+  max-height: calc(100dvh - 24px);
+  overflow: auto;
+  border: 1px solid rgba(150, 162, 232, 0.3);
+  border-radius: 16px;
+  background: rgba(10, 16, 50, 0.95);
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.4);
 }
-button {
-  min-height: 44px;
-  padding: 0 14px;
-  border: 1px solid #6f78bd;
-  border-radius: 6px;
-  background: #0d1540;
-  color: inherit;
-  font: inherit;
-  font-size: 15px;
+#card header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  padding: 4px 4px 4px 16px;
+}
+#card h1 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 650;
+}
+#panel {
+  display: grid;
+  gap: 10px;
+  padding: 0 13px 13px;
+}
+#card.closed #panel {
+  display: none;
+}
+fieldset {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: 0;
+}
+legend {
+  padding: 0 0 4px 3px;
+  color: #b9c0ea;
+  font-size: 13px;
+}
+.seg {
+  display: flex;
+  gap: 2px;
+  padding: 2px;
+  border-radius: 11px;
+  background: rgba(150, 162, 232, 0.14);
+}
+.seg label {
+  position: relative;
+  flex: 1;
+}
+.seg input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  opacity: 0;
   cursor: pointer;
 }
-button:hover {
-  background: #1c2866;
+.seg span {
+  display: grid;
+  place-content: center;
+  min-height: 44px;
+  border-radius: 9px;
+  font-size: 14px;
 }
-button:focus-visible {
-  outline: 3px solid #ffd9e2;
+.seg input:hover + span {
+  background: rgba(150, 162, 232, 0.16);
+}
+.seg input:checked + span {
+  background: #ffe6b0;
+  color: #0a1032;
+  font-weight: 650;
+}
+fieldset:disabled,
+button:disabled {
+  opacity: 0.45;
+}
+fieldset:disabled input,
+button:disabled {
+  cursor: not-allowed;
+}
+button {
+  min-width: 44px;
+  min-height: 44px;
+  padding: 0;
+  border: 1px solid transparent;
+  border-radius: 10px;
+  background: none;
+  color: inherit;
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+}
+button:hover:enabled {
+  background: rgba(150, 162, 232, 0.2);
+}
+button:focus-visible,
+.seg input:focus-visible + span {
+  outline: 3px solid #8fd3ff;
   outline-offset: 2px;
+}
+#fold:focus-visible {
+  outline-offset: -3px;
+}
+.actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 8px;
+  margin-top: 2px;
+}
+.actions button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  border-color: rgba(150, 162, 232, 0.4);
+  white-space: nowrap;
+}
+svg {
+  display: block;
+  flex: none;
+  width: 18px;
+  height: 18px;
+  margin: auto;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+.actions svg {
+  margin: 0;
+}
+#card.closed .chevron {
+  transform: rotate(180deg);
+}
+#play:not(.paused) .resume,
+#play.paused .pause,
+.cross,
+#open,
+#scrim {
+  display: none;
+}
+@media (max-width: 639.98px) {
+  #open {
+    display: block;
+    position: fixed;
+    top: calc(12px + env(safe-area-inset-top, 0px));
+    right: 12px;
+    width: 52px;
+    height: 52px;
+    border-color: rgba(150, 162, 232, 0.4);
+    border-radius: 50%;
+    background: rgba(10, 16, 50, 0.95);
+    box-shadow: 0 6px 18px rgba(0, 0, 0, 0.4);
+  }
+  #open:hover:enabled {
+    background: #1c2866;
+  }
+  #open svg {
+    width: 22px;
+    height: 22px;
+  }
+  #scrim {
+    display: block;
+    position: fixed;
+    inset: 0;
+  }
+  #card {
+    top: auto;
+    left: 10px;
+    right: 10px;
+    bottom: calc(10px + env(safe-area-inset-bottom, 0px));
+    width: auto;
+    transition: transform 0.25s ease-out;
+  }
+  #card.closed {
+    visibility: hidden;
+    transform: translateY(calc(100% + 24px));
+    transition:
+      transform 0.2s ease-in,
+      visibility 0s 0.2s;
+  }
+  #card.closed #panel {
+    display: grid;
+  }
+  .chevron {
+    display: none;
+  }
+  .cross {
+    display: block;
+  }
+  #scrim.off {
+    display: none;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  #card,
+  #card.closed {
+    transition: none;
+  }
 }

@@ -42,6 +42,57 @@
   };
   const $ = (id) => document.getElementById(id),
     cv = $("c");
+  // ===== Control card =====
+  const card = $("card"),
+    phone = matchMedia("(max-width: 639.98px)");
+  const showCard = (open) => {
+    card.classList.toggle("closed", !open);
+    $("scrim").classList.toggle("off", !open);
+    $("open").setAttribute("aria-expanded", open);
+    $("fold").setAttribute("aria-expanded", open);
+    $("fold").setAttribute(
+      "aria-label",
+      (phone.matches ? "Close" : open ? "Collapse" : "Expand") + " controls",
+    );
+  };
+  const closeSheet = () => {
+    showCard(false);
+    $("open").focus();
+  };
+  $("open").onclick = () => {
+    showCard(true);
+    $("fold").focus();
+  };
+  $("fold").onclick = () =>
+    phone.matches ? closeSheet() : showCard(card.classList.contains("closed"));
+  $("scrim").onclick = closeSheet;
+  addEventListener("keydown", (e) => {
+    if (
+      e.key === "Escape" &&
+      phone.matches &&
+      !card.classList.contains("closed")
+    )
+      closeSheet();
+  });
+  // Wide screens start open, phones start with the round button. A phone held
+  // sideways starts folded, otherwise the card would cover the scene.
+  const low = matchMedia("(max-height: 479.98px)");
+  phone.onchange = low.onchange = () =>
+    showCard(!phone.matches && !low.matches);
+  phone.onchange();
+  const segment = (name, current, set) =>
+    document.getElementsByName(name).forEach((r, i) => {
+      r.checked = i === current;
+      r.onchange = () => set(i);
+    });
+  const setText = (id, s) => ($(id).querySelector("span").textContent = s);
+  let copyTimer;
+  const copied = (ok) => {
+    setText("copy", ok ? "Copied" : "Copy failed");
+    clearTimeout(copyTimer);
+    copyTimer = setTimeout(() => setText("copy", "Copy frame"), 1600);
+  };
+
   const start = () => {
     const T = THREE,
       PI = Math.PI,
@@ -975,7 +1026,14 @@
           0,
           sign,
         );
-      mesh(new T.BoxGeometry(bw - 0.04, bh - 0.04, 0.05), post, 0, mid, -0.04, sign);
+      mesh(
+        new T.BoxGeometry(bw - 0.04, bh - 0.04, 0.05),
+        post,
+        0,
+        mid,
+        -0.04,
+        sign,
+      );
       for (const q of [-1, 1]) {
         mesh(
           new T.CylinderGeometry(0.09, 0.1, mid + 0.9, 10),
@@ -999,7 +1057,8 @@
           const q = -hw + (i / m) * 2 * hw;
           cap[i ? "lineTo" : "moveTo"](
             q,
-            -0.02 - 0.07 * Math.max(0, Math.sin(q * 4.3 + 1) * Math.sin(q * 1.7)),
+            -0.02 -
+              0.07 * Math.max(0, Math.sin(q * 4.3 + 1) * Math.sin(q * 1.7)),
           );
         }
         for (let i = m; i >= 0; i--) {
@@ -1038,7 +1097,10 @@
               if (b === "1")
                 vox.push([
                   (at + (j % w) + 0.5) * PX * k,
-                  BOTTOM + EDGE + th - ri * (PY * 5 + LEAD) -
+                  BOTTOM +
+                    EDGE +
+                    th -
+                    ri * (PY * 5 + LEAD) -
                     (Math.floor(j / w) + 0.5) * PY,
                 ]);
             });
@@ -1047,7 +1109,11 @@
       });
       const im = new T.InstancedMesh(
         new T.BoxGeometry(BOLD * k, PY, 0.04),
-        std("#ffe6b0", { roughness: 0.6, emissive: "#ffdf9e", emissiveIntensity: 0.8 }),
+        std("#ffe6b0", {
+          roughness: 0.6,
+          emissive: "#ffdf9e",
+          emissiveIntensity: 0.8,
+        }),
         vox.length,
       );
       vox.forEach(([X, Y], i) => {
@@ -1261,7 +1327,7 @@
         box = new T.Box3(),
         q = V(0, 0, 0),
         pc = new T.PerspectiveCamera(35, cam.aspect, 0.1, 200),
-        nav = document.querySelector("nav").getBoundingClientRect();
+        nav = (phone.matches ? $("open") : card).getBoundingClientRect();
       // ต้นไม้: วงรอบโคนต้น (ใบสนกว้างสุดประมาณ 3.15) และดาวยอดต้น
       for (let i = 0; i < 12; i++) {
         const a = (i / 12) * 2 * PI;
@@ -1280,7 +1346,10 @@
           const a = (i / 16) * 2 * PI;
           pts.push(man.localToWorld(V(Math.cos(a) * r, y, Math.sin(a) * r)));
         }
-      pts.push(man.localToWorld(V(0, 4.5, 0)), man.localToWorld(V(0, -0.05, 0)));
+      pts.push(
+        man.localToWorld(V(0, 4.5, 0)),
+        man.localToWorld(V(0, -0.05, 0)),
+      );
       const rz = armR.rotation.z;
       armR.children.forEach((m) => {
         m.geometry.computeBoundingBox();
@@ -1297,7 +1366,9 @@
       armR.rotation.z = rz;
       armR.updateMatrixWorld(true);
       // ของขวัญ: ใช้จุดกึ่งกลางกล่อง (ไม่ให้หลุดจอทั้งใบ ปล่อยให้ชิดขอบได้)
-      gifts.forEach((g) => pts.push(box.setFromObject(g).getCenter(V(0, 0, 0))));
+      gifts.forEach((g) =>
+        pts.push(box.setFromObject(g).getCenter(V(0, 0, 0))),
+      );
       // Sign: corners of the board
       const { x: x0, y: x1, z: y0, w: y1 } = signBox.value;
       for (const x of [x0, x1])
@@ -1502,6 +1573,8 @@
         ArrowDown: [0, -0.07],
       }[e.key];
       if (k) {
+        // Inside the card the arrow keys move between options instead
+        if (card.contains(e.target)) return;
         yaw += k[0];
         pitch += k[1];
       } else if (e.key === "+" || e.key === "=") zoom *= 0.92;
@@ -1510,32 +1583,29 @@
       e.preventDefault();
       redraw();
     });
-    const label = () => ($("play").textContent = on ? "หยุด" : "เล่น");
+    const label = () => {
+      setText("play", on ? "Pause" : "Play");
+      $("play").classList.toggle("paused", !on);
+    };
     $("play").onclick = () => {
       on = !on;
       label();
     };
-    $("mode").onclick = () => {
-      ascii = !ascii;
-      $("mode").textContent = ascii ? "ดูแบบ 3D ปกติ" : "ดูแบบ ASCII";
-      $("res").disabled = $("copy").disabled = !ascii;
-      $("res").style.opacity = $("copy").style.opacity = ascii ? 1 : 0.45;
+    segment("view", 0, (i) => {
+      ascii = i === 0;
+      $("detail").disabled = $("copy").disabled = !ascii;
       draw(0);
-    };
-    $("res").onclick = () => {
-      res = (res + 1) % 3;
-      $("res").textContent = "ความละเอียด: " + ["ปกติ", "สูง", "สูงสุด"][res];
+    });
+    segment("detail", res, (i) => {
+      res = i;
       resize();
-    };
-    const setSnow = () => {
-      flakes.geometry.setDrawRange(0, CONFIG.snow[lvl]);
-      $("snow").textContent = "หิมะ: " + ["น้อย", "ปานกลาง", "หนัก"][lvl];
-    };
-    $("snow").onclick = () => {
-      lvl = (lvl + 1) % 3;
+    });
+    const setSnow = () => flakes.geometry.setDrawRange(0, CONFIG.snow[lvl]);
+    segment("snow", lvl, (i) => {
+      lvl = i;
       setSnow();
       draw(0);
-    };
+    });
     $("copy").onclick = async () => {
       const b = new Uint8Array(cols * rows * 4);
       renderer.readRenderTargetPixels(rtA, 0, 0, cols, rows, b);
@@ -1548,11 +1618,10 @@
       }
       try {
         await navigator.clipboard.writeText(s);
-        $("copy").textContent = "คัดลอกแล้ว";
+        copied(true);
       } catch {
-        $("copy").textContent = "คัดลอกไม่ได้";
+        copied(false);
       }
-      setTimeout(() => ($("copy").textContent = "คัดลอกภาพ"), 1600);
     };
     addEventListener("resize", resize);
     // สีที่เขียนเป็น hex ต้องแปลงเป็น linear ก่อนคำนวณแสง
@@ -1600,6 +1669,9 @@
     start();
   } catch (e) {
     console.error(e);
+    // Nothing to control without a scene
+    for (const q of card.querySelectorAll("fieldset, .actions button"))
+      q.disabled = true;
     const m = $("msg");
     if (m)
       m.textContent = noWebGL(e)

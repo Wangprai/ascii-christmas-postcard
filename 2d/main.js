@@ -496,17 +496,70 @@
   // ===== ควบคุม =====
   let on = !matchMedia("(prefers-reduced-motion:reduce)").matches,
     last = 0;
-  const label = () => ($("play").textContent = on ? "หยุด" : "เล่น");
+  // ===== Control card =====
+  const card = $("card"),
+    phone = matchMedia("(max-width: 639.98px)");
+  const showCard = (open) => {
+    card.classList.toggle("closed", !open);
+    $("scrim").classList.toggle("off", !open);
+    $("open").setAttribute("aria-expanded", open);
+    $("fold").setAttribute("aria-expanded", open);
+    $("fold").setAttribute(
+      "aria-label",
+      (phone.matches ? "Close" : open ? "Collapse" : "Expand") + " controls",
+    );
+  };
+  const closeSheet = () => {
+    showCard(false);
+    $("open").focus();
+  };
+  $("open").onclick = () => {
+    showCard(true);
+    $("fold").focus();
+  };
+  $("fold").onclick = () =>
+    phone.matches ? closeSheet() : showCard(card.classList.contains("closed"));
+  $("scrim").onclick = closeSheet;
+  addEventListener("keydown", (e) => {
+    if (
+      e.key === "Escape" &&
+      phone.matches &&
+      !card.classList.contains("closed")
+    )
+      closeSheet();
+  });
+  // Wide screens start open, phones start with the round button. A phone held
+  // sideways starts folded, otherwise the card would cover the scene.
+  const low = matchMedia("(max-height: 479.98px)");
+  phone.onchange = low.onchange = () =>
+    showCard(!phone.matches && !low.matches);
+  phone.onchange();
+  const segment = (name, current, set) =>
+    document.getElementsByName(name).forEach((r, i) => {
+      r.checked = i === current;
+      r.onchange = () => set(i);
+    });
+  const setText = (id, s) => ($(id).querySelector("span").textContent = s);
+  let copyTimer;
+  const copied = (ok) => {
+    setText("copy", ok ? "Copied" : "Copy failed");
+    clearTimeout(copyTimer);
+    copyTimer = setTimeout(() => setText("copy", "Copy frame"), 1600);
+  };
+
+  const label = () => {
+    setText("play", on ? "Pause" : "Play");
+    $("play").classList.toggle("paused", !on);
+  };
   $("play").onclick = () => {
     on = !on;
     label();
   };
-  $("snow").onclick = () => {
-    level = (level + 1) % 3;
-    $("snow").textContent = "หิมะ: " + ["น้อย", "ปานกลาง", "หนัก"][level];
+  segment("snow", level, (i) => {
+    level = i;
     seed();
     frame(0);
-  };
+  });
   $("copy").onclick = async () => {
     let s = "";
     for (let y = 0; y < rows; y++) {
@@ -519,11 +572,10 @@
     }
     try {
       await navigator.clipboard.writeText(s);
-      $("copy").textContent = "คัดลอกแล้ว";
+      copied(true);
     } catch {
-      $("copy").textContent = "คัดลอกไม่ได้";
+      copied(false);
     }
-    setTimeout(() => ($("copy").textContent = "คัดลอกภาพ"), 1600);
   };
   cv.onpointerdown = (e) => {
     wind = e.clientX < W / 2 ? 1.6 : -1.6;

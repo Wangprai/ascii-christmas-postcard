@@ -12,10 +12,76 @@
       role="img"
       aria-label="ภาพ ASCII เคลื่อนไหว ต้นคริสต์มาสประดับไฟและตุ๊กตาหิมะโบกมือ ในป่าหิมะตอนกลางคืน พร้อมข้อความ Merry Christmas"
     ></canvas>
-    <nav>
-      <button id="play">หยุด</button><button id="snow">หิมะ: ปานกลาง</button
-      ><button id="copy">คัดลอกภาพ</button>
-    </nav>
+    <button
+      id="open"
+      type="button"
+      aria-label="Open controls"
+      aria-controls="card"
+      aria-expanded="false"
+    >
+      <svg viewBox="0 0 24 24" aria-hidden="true">
+        <path d="M4 7h9M19 7h1M4 17h1M11 17h9M16 4.5v5M8 14.5v5" />
+      </svg>
+    </button>
+    <div id="scrim"></div>
+    <section id="card" aria-labelledby="title">
+      <header>
+        <h1 id="title">ASCII Christmas</h1>
+        <button
+          id="fold"
+          type="button"
+          aria-label="Collapse controls"
+          aria-controls="panel"
+          aria-expanded="true"
+        >
+          <svg class="chevron" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M6 15l6-6 6 6" />
+          </svg>
+          <svg class="cross" viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M6 6l12 12M18 6L6 18" />
+          </svg>
+        </button>
+      </header>
+      <div id="panel">
+        <fieldset id="snow">
+          <legend>Snow</legend>
+          <div class="seg">
+            <label
+              ><input type="radio" name="snow" value="light" /><span
+                >Light</span
+              ></label
+            >
+            <label
+              ><input type="radio" name="snow" value="medium" checked /><span
+                >Medium</span
+              ></label
+            >
+            <label
+              ><input type="radio" name="snow" value="heavy" /><span
+                >Heavy</span
+              ></label
+            >
+          </div>
+        </fieldset>
+        <div class="actions">
+          <button id="play" type="button">
+            <svg class="pause" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M8.5 5v14M15.5 5v14" />
+            </svg>
+            <svg class="resume" viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M8 5l11 7-11 7z" />
+            </svg>
+            <span>Pause</span>
+          </button>
+          <button id="copy" type="button">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M9 9h11v11H9zM15 9V4H4v11h5" />
+            </svg>
+            <span aria-live="polite">Copy frame</span>
+          </button>
+        </div>
+      </div>
+    </section>
     <script src="main.js"></script>
   </body>
 </html>
