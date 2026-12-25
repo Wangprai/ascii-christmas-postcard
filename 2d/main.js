@@ -500,6 +500,9 @@
     rows = Math.ceil(H / fs);
     ox = Math.round(cols / 2) - 5;
     oy = Math.round((Math.floor(H / fs) - CORE_H) * 0.7);
+    // Row 58 is the top row of the text
+    const box = fitTag();
+    autoOpen(box, box.bottom > (58 + oy) * fs);
     const keep = t;
     backdrop();
     t = keep;
@@ -510,60 +513,63 @@
   // ===== Controls =====
   let on = !matchMedia("(prefers-reduced-motion:reduce)").matches,
     last = 0;
-  // ===== Control card =====
-  const card = $("card"),
-    phone = matchMedia("(max-width: 639.98px)");
-  const showCard = (open) => {
-    card.classList.toggle("closed", !open);
-    $("scrim").classList.toggle("off", !open);
-    $("open").setAttribute("aria-expanded", open);
-    $("fold").setAttribute("aria-expanded", open);
-    $("fold").setAttribute(
-      "aria-label",
-      (phone.matches ? "Close" : open ? "Collapse" : "Expand") + " controls",
-    );
+  // ===== Menu: a gift tag =====
+  const menu = $("menu"),
+    tag = menu.querySelector(".tag");
+  const open = (v) => {
+    menu.dataset.open = v;
+    $("show").setAttribute("aria-expanded", v);
   };
-  const closeSheet = () => {
-    showCard(false);
-    $("open").focus();
+  const swing = () => {
+    menu.classList.remove("swing");
+    void menu.offsetWidth;
+    menu.classList.add("swing");
   };
-  $("open").onclick = () => {
-    showCard(true);
-    $("fold").focus();
+  const hide = () => {
+    open(false);
+    $("show").focus({ preventScroll: true });
   };
-  $("fold").onclick = () =>
-    phone.matches ? closeSheet() : showCard(card.classList.contains("closed"));
-  $("scrim").onclick = closeSheet;
-  addEventListener("keydown", (e) => {
-    if (
-      e.key === "Escape" &&
-      phone.matches &&
-      !card.classList.contains("closed")
-    )
-      closeSheet();
-  });
-  // Wide screens start open, phones start with the round button. A phone held
-  // sideways starts folded, otherwise the card would cover the scene.
-  const low = matchMedia("(max-height: 479.98px)");
-  phone.onchange = low.onchange = () =>
-    showCard(!phone.matches && !low.matches);
-  phone.onchange();
-  const segment = (name, current, set) =>
+  $("show").onclick = () => {
+    open(true);
+    swing();
+    $("hide").focus({ preventScroll: true });
+  };
+  $("hide").onclick = hide;
+  menu.onkeydown = (e) => {
+    if (e.key === "Escape" && menu.dataset.open === "true") hide();
+  };
+  // Shrinks the whole open tag when the window is lower than the tag.
+  // Returns the place the open tag takes on screen, also while it is folded.
+  const fitTag = () => {
+    const was = menu.dataset.open;
+    menu.classList.remove("swing");
+    menu.dataset.open = true;
+    // 4px of room, because the tag hangs at a slight angle
+    const fit = Math.min(1, (innerHeight - 4) / tag.offsetHeight);
+    tag.style.scale = fit;
+    const { right, bottom } = tag.getBoundingClientRect();
+    menu.dataset.open = was;
+    return { right, bottom, tall: fit < 1 };
+  };
+  // The tag starts open from 640px up, unless it is taller than the window or
+  // covers the text. Resizing only changes it when the answer changes.
+  let auto;
+  const autoOpen = (box, covers) => {
+    const v = innerWidth >= 640 && !box.tall && !covers;
+    if (v !== auto) open((auto = v));
+  };
+  const options = (name, current, set) =>
     document.getElementsByName(name).forEach((r, i) => {
       r.checked = i === current;
       r.onchange = () => set(i);
     });
-  const setText = (id, s) => ($(id).querySelector("span").textContent = s);
 
-  const label = () => {
-    setText("play", on ? "Pause" : "Play");
-    $("play").classList.toggle("paused", !on);
-  };
+  const label = () => ($("play").textContent = on ? "Pause" : "Play");
   $("play").onclick = () => {
     on = !on;
     label();
   };
-  segment("snow", level, (i) => {
+  options("snow", level, (i) => {
     level = i;
     seed();
     frame(0);

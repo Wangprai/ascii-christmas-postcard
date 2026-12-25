@@ -14,133 +14,103 @@
       aria-label="3D scene drawn in ASCII: a lit Christmas tree, a waving snowman and a wooden sign that says Merry Christmas. Drag to look around."
     ></canvas>
     <p id="msg">Building the 3D scene...</p>
-    <button
-      id="open"
-      type="button"
-      aria-label="Open controls"
-      aria-controls="card"
-      aria-expanded="false"
-    >
-      <svg viewBox="0 0 24 24" aria-hidden="true">
-        <path d="M5 7h14M5 12h14M5 17h14" />
-      </svg>
-    </button>
-    <div id="scrim"></div>
-    <section id="card" class="closed" aria-labelledby="title">
-      <div class="deco" aria-hidden="true">
-        <svg class="wire" viewBox="0 0 260 20" preserveAspectRatio="none">
-          <path d="M0 3Q43 17 87 4Q130 17 173 4Q217 17 260 3" />
-        </svg>
-        <i></i><i></i><i></i><i></i><i></i><i></i>
-        <svg class="cap" viewBox="0 0 268 32" preserveAspectRatio="none">
+    <div id="menu" data-open="false">
+      <button id="show" type="button" aria-expanded="false">
+        <svg width="76" height="72" viewBox="0 0 76 72" aria-hidden="true">
           <path
-            class="shade"
-            transform="translate(0 1.8)"
-            d="M2 17C2 10 8 7 16 8C22 3 34 2 42 6C52 1 70 2 78 7C88 4 98 5 104 8C116 2 136 1 146 6C158 4 166 6 172 8C182 3 200 1 212 6C222 3 234 4 242 8C254 5 266 9 266 17C266 22 262 26 258 25C254 24 254 19 249 19C243 19 240 21 235 20C229 19 228 18 222 18C212 18 206 20 198 19C190 18 188 19 185 20C181 21 182 29 178 29C174 29 174 20 168 19C160 18 156 20 148 20C142 20 140 17 130 17C120 17 118 21 112 21C106 21 104 18 98 19C92 20 93 27 89 27C85 27 85 20 79 19C70 18 58 21 48 20C38 19 34 17 28 19C22 21 20 28 15 28C10 28 10 22 6 22C3 22 2 20 2 17Z"
+            fill="#f3e3c8"
+            fill-rule="evenodd"
+            d="M0 58 19 34Q22 30 27 30H49Q54 30 57 34L76 58V72H0ZM38 39a5 5 0 1 0 0 10 5 5 0 1 0 0-10Z"
           />
           <path
-            d="M2 17C2 10 8 7 16 8C22 3 34 2 42 6C52 1 70 2 78 7C88 4 98 5 104 8C116 2 136 1 146 6C158 4 166 6 172 8C182 3 200 1 212 6C222 3 234 4 242 8C254 5 266 9 266 17C266 22 262 26 258 25C254 24 254 19 249 19C243 19 240 21 235 20C229 19 228 18 222 18C212 18 206 20 198 19C190 18 188 19 185 20C181 21 182 29 178 29C174 29 174 20 168 19C160 18 156 20 148 20C142 20 140 17 130 17C120 17 118 21 112 21C106 21 104 18 98 19C92 20 93 27 89 27C85 27 85 20 79 19C70 18 58 21 48 20C38 19 34 17 28 19C22 21 20 28 15 28C10 28 10 22 6 22C3 22 2 20 2 17Z"
+            d="M38 44C32 28 34 12 36-4M38 44C43 28 42 12 41-4"
+            fill="none"
+            stroke="#d3223c"
+            stroke-width="2"
+          /></svg
+        ><b>Menu</b>
+      </button>
+      <div class="tag">
+        <svg width="236" height="112" viewBox="0 0 236 112" aria-hidden="true">
+          <path
+            fill="#f3e3c8"
+            fill-rule="evenodd"
+            d="M0 100 47 42Q52 36 60 36H176Q184 36 189 42L236 100V112H0ZM118 53a8 8 0 1 0 0 16 8 8 0 1 0 0-16Z"
+          />
+          <circle
+            cx="118"
+            cy="61"
+            r="11"
+            fill="none"
+            stroke="#cfae80"
+            stroke-width="5"
+          />
+          <path
+            d="M118 61C106 40 109 16 113-6M118 61C128 38 126 16 122-6"
+            fill="none"
+            stroke="#d3223c"
+            stroke-width="2.5"
+            stroke-linecap="round"
           />
         </svg>
+        <form>
+          <fieldset>
+            <legend>View</legend>
+            <div class="row">
+              <label
+                ><input type="radio" name="view" value="ascii" checked /><span
+                  >ASCII</span
+                ></label
+              ><label
+                ><input type="radio" name="view" value="3d" /><span
+                  >3D</span
+                ></label
+              >
+            </div>
+          </fieldset>
+          <fieldset>
+            <legend>Detail</legend>
+            <div class="row">
+              <label
+                ><input type="radio" name="detail" value="0" /><span
+                  >Normal</span
+                ></label
+              ><label
+                ><input type="radio" name="detail" value="1" checked /><span
+                  >High</span
+                ></label
+              ><label
+                ><input type="radio" name="detail" value="2" /><span
+                  >Ultra</span
+                ></label
+              >
+            </div>
+          </fieldset>
+          <fieldset>
+            <legend>Snow</legend>
+            <div class="row">
+              <label
+                ><input type="radio" name="snow" value="0" /><span
+                  >Light</span
+                ></label
+              ><label
+                ><input type="radio" name="snow" value="1" checked /><span
+                  >Medium</span
+                ></label
+              ><label
+                ><input type="radio" name="snow" value="2" /><span
+                  >Heavy</span
+                ></label
+              >
+            </div>
+          </fieldset>
+          <div class="row">
+            <button type="button" id="play">Pause</button
+            ><button type="button" id="hide">Hide</button>
+          </div>
+        </form>
       </div>
-      <header>
-        <h1 id="title">
-          <svg class="holly" viewBox="0 0 28 24" aria-hidden="true">
-            <path
-              d="M13 14C11 15 10 13 8 15C7 13 5 14 3 13C4 11 2 10 1 8C3 8 4 6 6 7C6 5 9 5 10 7C12 7 12 10 13 14Z"
-            />
-            <path
-              d="M15 14C17 15 18 13 20 15C21 13 23 14 25 13C24 11 26 10 27 8C25 8 24 6 22 7C22 5 19 5 18 7C16 7 16 10 15 14Z"
-            />
-            <circle cx="11.2" cy="16" r="3" />
-            <circle cx="16.8" cy="16" r="3" />
-            <circle cx="14" cy="20" r="3" />
-          </svg>
-          ASCII Christmas
-        </h1>
-        <button
-          id="fold"
-          type="button"
-          aria-label="Collapse controls"
-          aria-controls="panel"
-          aria-expanded="true"
-        >
-          <svg class="chevron" viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M6 15l6-6 6 6" />
-          </svg>
-          <svg class="cross" viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M6 6l12 12M18 6L6 18" />
-          </svg>
-        </button>
-      </header>
-      <div class="candy" aria-hidden="true"></div>
-      <div id="panel">
-        <fieldset id="view">
-          <legend>View</legend>
-          <div class="seg">
-            <label
-              ><input type="radio" name="view" value="ascii" checked /><span
-                >ASCII</span
-              ></label
-            >
-            <label
-              ><input type="radio" name="view" value="3d" /><span
-                >3D</span
-              ></label
-            >
-          </div>
-        </fieldset>
-        <fieldset id="detail">
-          <legend>Detail</legend>
-          <div class="seg">
-            <label
-              ><input type="radio" name="detail" value="normal" /><span
-                >Normal</span
-              ></label
-            >
-            <label
-              ><input type="radio" name="detail" value="high" checked /><span
-                >High</span
-              ></label
-            >
-            <label
-              ><input type="radio" name="detail" value="ultra" /><span
-                >Ultra</span
-              ></label
-            >
-          </div>
-        </fieldset>
-        <fieldset id="snow">
-          <legend>Snow</legend>
-          <div class="seg">
-            <label
-              ><input type="radio" name="snow" value="light" /><span
-                >Light</span
-              ></label
-            >
-            <label
-              ><input type="radio" name="snow" value="medium" checked /><span
-                >Medium</span
-              ></label
-            >
-            <label
-              ><input type="radio" name="snow" value="heavy" /><span
-                >Heavy</span
-              ></label
-            >
-          </div>
-        </fieldset>
-        <button id="play" type="button">
-          <svg class="pause" viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M8.5 5v14M15.5 5v14" />
-          </svg>
-          <svg class="resume" viewBox="0 0 24 24" aria-hidden="true">
-            <path d="M8 5l11 7-11 7z" />
-          </svg>
-          <span>Pause</span>
-        </button>
-      </div>
-    </section>
+    </div>
     <script src="lib/three.min.js"></script>
     <script src="main.js"></script>
   </body>

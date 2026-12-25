@@ -53,19 +53,19 @@ A snowy pine forest at night. Warm light from the tree against cool blue moonlig
 
 # Controls
 - Can be rotated, zoomed and used with the keyboard
-- One control card with a title and a fold button. Every option is visible at the same time
-  as segmented controls: View (ASCII, 3D), Detail (Normal, High, Ultra), Snow (Light, Medium, Heavy).
-  Below them, a full-width Pause/Play button with an inline SVG icon
-- Christmas look for the card: dark pine green #0f3d2a, cream text #fff4e0, thin gold border #d9b45b,
-  red #c8203a for the selected option and the Pause/Play button.
-  Uneven snow with a few drips on the top edge, a string of 6-8 slowly twinkling lights below it,
-  holly next to the title and one thin candy cane line under the header.
-  Decorations are inline SVG or CSS, never clickable, hidden from screen readers and never cover a button
-- Wide screens: card about 260px wide, top left, open.
-  Below 640px: a round button that looks like a red bauble with a gold cap, top right, opens the card from the bottom of the screen
-- Buttons at least 44px high, text contrast at least 4.5:1, visible keyboard focus.
-  Arrow keys change the options when the card is reached with the keyboard,
-  and rotate the camera right after a mouse or touch press in the card
+- The menu is a flat cream gift tag (#f3e3c8) that hangs from the top edge at the left on a red string,
+  tilted by 1.5 degrees. Brown Georgia text #5d3a31, no shadows, gradients or icons.
+  Rows: View (ASCII, 3D), Detail (Normal, High, Ultra), Snow (Light, Medium, Heavy), then Pause/Play and Hide.
+  Every option is visible at the same time. A hand-drawn red pen circle #b3122a marks the current choice
+- Hide or Esc folds it into a small tag that says Menu. Opening it makes the tag swing briefly,
+  but not with prefers-reduced-motion
+- Starts open from 640px wide. Starts folded below that, and wherever the open tag would cover
+  the text on the sign or is taller than the window.
+  In a window lower than the tag, scale the whole tag down. Never show a scrollbar
+- Rows are 36px high with a mouse and 44px on touch screens, text contrast at least 4.5:1,
+  visible keyboard focus. Detail is disabled in the 3D view.
+  Arrow keys change the options when the menu is reached with the keyboard,
+  and rotate the camera right after a mouse or touch press in the menu
 - No backdrop-filter, because it makes phones stutter
 
 # Requirements

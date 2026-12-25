@@ -17,31 +17,31 @@ There is nothing to install and no internet connection is needed. The 3D version
 
 ## Structure
 
-    3d/index.html       page and control card of the 3D version
-    3d/style.css        look of the card and the background
+    3d/index.html       page and menu of the 3D version
+    3d/style.css        look of the menu and the background
     3d/main.js          models, lights, animation and the shader that turns the scene into ASCII
     3d/lib/             Three.js r128 (MIT License)
     2d/                 2D version, uses no library
     docs/               screenshots used in this file
     MASTER_PROMPT.md    prompt for having an AI build a scene like this one
 
-## Control card
+## Menu
 
-| Wide screen | Phone |
+| Open | Folded |
 |---|---|
-| <img src="docs/card-wide.png" width="290" alt="Open control card on a wide screen"> | <img src="docs/card-phone.png" width="260" alt="Control card opened from the bottom of a phone screen"> |
+| <img src="docs/menu-open.png" width="320" alt="Open menu: a cream gift tag on a red string, with a red pen circle around each current choice"> | <img src="docs/menu-folded.png" width="320" alt="Folded menu: a small gift tag that says Menu"> |
 
-On wide screens the card sits in the top left corner and is open. The arrow next to the title folds it.
-Below 640px it starts as a red Christmas bauble in the top right corner. The bauble opens the card from the bottom of the screen. Close it with the X, a tap outside the card, or Esc.
-In low windows, such as a phone held sideways, the card starts folded so it does not cover the sign.
-The snow, lights, holly and candy cane line are decoration only. The lights stop twinkling when the system asks for reduced motion.
+The menu is a gift tag that hangs from the top edge. "Hide" or Esc folds it into a small tag, and "Menu" opens it again. A red pen circle marks the current choice.
+The tag starts open in windows at least 640px wide, and folded in narrower ones. It also starts folded where it would cover the Merry Christmas text or is taller than the window.
+In a window lower than the tag, such as a small phone held sideways, the whole open tag shrinks to fit, so every button stays within reach.
 
 | Control | Options |
 |---|---|
 | View (3D version only) | ASCII, 3D |
 | Detail (3D version only, off in the 3D view) | Normal, High, Ultra |
 | Snow | Light, Medium, Heavy |
-| Pause / Play | stops and resumes the animation |
+| Pause / Play | stops and resumes the animation. Starts paused when the system asks for reduced motion |
+| Hide | folds the tag |
 
 With the keyboard, Tab moves between the controls and the arrow keys change the selected option.
 
@@ -51,7 +51,7 @@ With the keyboard, Tab moves between the controls and the arrow keys change the 
 - Mouse wheel, two fingers, or the + and - keys: zoom
 - Tap or click: a gust of wind
 
-After a mouse or touch press in the control card, the arrow keys rotate the camera right away. When you move into the card with Tab, they change its options instead.
+After a mouse or touch press in the menu, the arrow keys rotate the camera right away. When you move into the menu with Tab, they change its options instead.
 
 When nobody is controlling it, the camera swings slowly: 0.6 radians to each side in landscape and 0.25 in portrait. In portrait the camera distance is worked out from the size of the scene, so that nothing is cut off.
 

@@ -42,52 +42,56 @@
   };
   const $ = (id) => document.getElementById(id),
     cv = $("c");
-  // ===== Control card =====
-  const card = $("card"),
-    phone = matchMedia("(max-width: 639.98px)");
-  const showCard = (open) => {
-    card.classList.toggle("closed", !open);
-    $("scrim").classList.toggle("off", !open);
-    $("open").setAttribute("aria-expanded", open);
-    $("fold").setAttribute("aria-expanded", open);
-    $("fold").setAttribute(
-      "aria-label",
-      (phone.matches ? "Close" : open ? "Collapse" : "Expand") + " controls",
-    );
+  // ===== Menu: a gift tag =====
+  const menu = $("menu"),
+    tag = menu.querySelector(".tag");
+  const open = (v) => {
+    menu.dataset.open = v;
+    $("show").setAttribute("aria-expanded", v);
   };
-  const closeSheet = () => {
-    showCard(false);
-    $("open").focus();
+  const swing = () => {
+    menu.classList.remove("swing");
+    void menu.offsetWidth;
+    menu.classList.add("swing");
   };
-  $("open").onclick = () => {
-    showCard(true);
-    $("fold").focus();
+  const hide = () => {
+    open(false);
+    $("show").focus({ preventScroll: true });
   };
-  $("fold").onclick = () =>
-    phone.matches ? closeSheet() : showCard(card.classList.contains("closed"));
-  $("scrim").onclick = closeSheet;
-  addEventListener("keydown", (e) => {
-    if (
-      e.key === "Escape" &&
-      phone.matches &&
-      !card.classList.contains("closed")
-    )
-      closeSheet();
-  });
-  // Wide screens start open, phones start with the round button. Low windows
-  // start folded, otherwise the card would cover the sign.
-  const low = matchMedia(
-    "(max-height: 479.98px), (max-height: 639.98px) and (max-width: 1299.98px)",
-  );
-  phone.onchange = low.onchange = () =>
-    showCard(!phone.matches && !low.matches);
-  phone.onchange();
-  const segment = (name, current, set) =>
+  $("show").onclick = () => {
+    open(true);
+    swing();
+    $("hide").focus({ preventScroll: true });
+  };
+  $("hide").onclick = hide;
+  menu.onkeydown = (e) => {
+    if (e.key === "Escape" && menu.dataset.open === "true") hide();
+  };
+  // Shrinks the whole open tag when the window is lower than the tag.
+  // Returns the place the open tag takes on screen, also while it is folded.
+  const fitTag = () => {
+    const was = menu.dataset.open;
+    menu.classList.remove("swing");
+    menu.dataset.open = true;
+    // 4px of room, because the tag hangs at a slight angle
+    const fit = Math.min(1, (innerHeight - 4) / tag.offsetHeight);
+    tag.style.scale = fit;
+    const { right, bottom } = tag.getBoundingClientRect();
+    menu.dataset.open = was;
+    return { right, bottom, tall: fit < 1 };
+  };
+  // The tag starts open from 640px up, unless it is taller than the window or
+  // covers the text. Resizing only changes it when the answer changes.
+  let auto;
+  const autoOpen = (box, covers) => {
+    const v = innerWidth >= 640 && !box.tall && !covers;
+    if (v !== auto) open((auto = v));
+  };
+  const options = (name, current, set) =>
     document.getElementsByName(name).forEach((r, i) => {
       r.checked = i === current;
       r.onchange = () => set(i);
     });
-  const setText = (id, s) => ($(id).querySelector("span").textContent = s);
 
   const start = () => {
     const T = THREE,
@@ -1321,15 +1325,14 @@
       SWAY_PORTRAIT = 0.25;
     let sway = SWAY;
     // Portrait: find the closest camera that keeps the tree, snowman, gifts and
-    // sign on screen at both ends of the swing, clear of the control card, with
+    // sign on screen at both ends of the swing, clear of the open menu, with
     // about 13% of the screen height left as snow below the sign.
-    function fitPortrait() {
+    function fitPortrait(ui) {
       const pts = [],
         base = [], // lower corners of the sign
         q = V(0, 0, 0),
         box = new T.Box3(),
-        pc = new T.PerspectiveCamera(35, cam.aspect, 0.1, 200),
-        ui = phone.matches ? null : card.getBoundingClientRect();
+        pc = new T.PerspectiveCamera(35, cam.aspect, 0.1, 200);
       const ring = (o, r, y) => {
         for (let i = 0; i < 16; i++) {
           const a = (i / 16) * 2 * PI;
@@ -1419,6 +1422,29 @@
       }
       return best;
     }
+    // Would the open menu cover the sign at any point of the idle swing?
+    function coversSign(box) {
+      const { x: x0, y: x1, z: y0, w: y1 } = signBox.value,
+        user = [yaw, pitch, zoom],
+        q = V(0, 0, 0);
+      let hit = false;
+      for (const k of [-1, -0.5, 0, 0.5, 1]) {
+        [yaw, pitch, zoom] = [k * sway, 0.1, 1];
+        place();
+        cam.updateMatrixWorld();
+        let l = 1e9,
+          t = 1e9;
+        for (const x of [x0 - 0.1, x1 + 0.1])
+          for (const y of [y0, y1 + 0.2]) {
+            q.set(x, y, signZ.value).project(cam);
+            l = Math.min(l, ((q.x + 1) / 2) * W);
+            t = Math.min(t, ((1 - q.y) / 2) * H);
+          }
+        if (l < box.right && t < box.bottom) hit = true;
+      }
+      [yaw, pitch, zoom] = user;
+      return hit;
+    }
     function resize() {
       W = innerWidth;
       H = innerHeight;
@@ -1428,17 +1454,19 @@
       cam.aspect = W / H;
       cam.updateProjectionMatrix();
       const k = Math.tan((35 * PI) / 360),
-        portrait = cam.aspect < 1;
+        portrait = cam.aspect < 1,
+        box = fitTag();
       layoutSign(portrait);
       sway = portrait ? SWAY_PORTRAIT : SWAY;
       if (portrait) {
-        const fit = fitPortrait();
+        const fit = fitPortrait(W < 640 ? null : box);
         dist = fit.d;
         aim.set(fit.ax, fit.ay, fit.az);
       } else {
         dist = Math.max(10.6 / 2 / k, 10.4 / 2 / (k * cam.aspect));
         aim.set(0.9, 3.3, 0);
       }
+      autoOpen(box, coversSign(box));
       if (U.t.value > idle) yaw = Math.max(-sway, Math.min(sway, yaw));
       const w = Math.max(
           3,
@@ -1566,10 +1594,10 @@
       },
       { passive: false },
     );
-    // Was the card last used with a mouse or finger? Then the arrow keys belong
+    // Was the menu last used with a mouse or finger? Then the arrow keys belong
     // to the camera. Tab hands them back to the options.
     let pressed = false;
-    card.addEventListener("pointerdown", () => (pressed = true));
+    menu.addEventListener("pointerdown", () => (pressed = true));
     addEventListener("keydown", (e) => {
       if (e.key === "Tab") pressed = false;
       if (e.ctrlKey || e.metaKey || e.altKey) return;
@@ -1580,8 +1608,8 @@
         ArrowDown: [0, -0.07],
       }[e.key];
       if (k) {
-        // For keyboard users in the card, arrow keys move between options
-        if (!pressed && card.contains(e.target)) return;
+        // For keyboard users in the open menu, arrow keys move between options
+        if (!pressed && tag.contains(e.target)) return;
         yaw += k[0];
         pitch += k[1];
       } else if (e.key === "+" || e.key === "=") zoom *= 0.92;
@@ -1590,25 +1618,23 @@
       e.preventDefault();
       redraw();
     });
-    const label = () => {
-      setText("play", on ? "Pause" : "Play");
-      $("play").classList.toggle("paused", !on);
-    };
+    const label = () => ($("play").textContent = on ? "Pause" : "Play");
     $("play").onclick = () => {
       on = !on;
       label();
     };
-    segment("view", 0, (i) => {
+    const detail = menu.querySelector("[name=detail]").closest("fieldset");
+    options("view", 0, (i) => {
       ascii = i === 0;
-      $("detail").disabled = !ascii;
+      detail.disabled = !ascii;
       draw(0);
     });
-    segment("detail", res, (i) => {
+    options("detail", res, (i) => {
       res = i;
       resize();
     });
     const setSnow = () => flakes.geometry.setDrawRange(0, CONFIG.snow[lvl]);
-    segment("snow", lvl, (i) => {
+    options("snow", lvl, (i) => {
       lvl = i;
       setSnow();
       draw(0);
@@ -1660,7 +1686,7 @@
   } catch (e) {
     console.error(e);
     // Nothing to control without a scene
-    for (const q of card.querySelectorAll("fieldset, #play")) q.disabled = true;
+    menu.hidden = true;
     const m = $("msg");
     if (m)
       m.textContent = noWebGL(e)
