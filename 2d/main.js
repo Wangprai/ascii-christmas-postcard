@@ -1,11 +1,11 @@
 {
-  // ===== ค่าที่ปรับได้ =====
+  // ===== Settings =====
   const CONFIG = {
-    text: "MERRY CHRISTMAS", // A-Z ที่มีใน FONT ด้านล่าง
+    text: "MERRY CHRISTMAS", // letters available in FONT below
     fps: 15,
-    snow: [60, 150, 320], // น้อย / ปานกลาง / หนัก
-    twinkle: 1, // ความเร็วไฟกะพริบ
-    wave: 1, // ความเร็วโบกมือ
+    snow: [60, 150, 320], // light / medium / heavy
+    twinkle: 1, // speed of the twinkling lights
+    wave: 1, // speed of the waving arm
     leafDark: [16, 48, 34],
     leafLit: [226, 224, 62],
     garland: [214, 184, 246],
@@ -31,7 +31,7 @@
     A: "010101111101101",
   };
 
-  // ===== เครื่องมือ =====
+  // ===== Helpers =====
   const $ = (id) => document.getElementById(id),
     cv = $("c"),
     g = cv.getContext("2d");
@@ -67,7 +67,7 @@
     wind = 0,
     t = 0;
 
-  // ===== ต้นคริสต์มาส: คำนวณครั้งเดียว =====
+  // ===== Christmas tree: computed once =====
   const half = (r) => {
     const d = r - TOP;
     return 1.5 + d * 0.54 + ((d % 8) / 8) * 5;
@@ -128,8 +128,8 @@
     }
   }
 
-  // ===== วาดลง buffer =====
-  // bg = สีพื้นของช่อง ถ้าไม่ส่งมาจะใช้สีพื้นเดิมของช่องนั้น
+  // ===== Drawing into the buffer =====
+  // bg = background colour of the cell. Without it, the cell keeps the one it has.
   const put = (x, y, ch, c, bg) => {
     x = Math.round(x) + ox;
     y = Math.round(y) + oy;
@@ -195,7 +195,7 @@
       str(x - 3, r, "{#\\o/#}", [255, 120, 130], [176, 18, 42]);
       str(x - 2, r + 1, "// \\\\", CONFIG.bow, [110, 12, 34]);
     }
-    // ดาว 8 แฉก
+    // Eight-pointed star
     const pulse = 0.5 + 0.5 * Math.sin(t * 2.6),
       R = 4.6 + pulse * 1.1;
     for (let y = -6; y <= 6; y++)
@@ -222,7 +222,7 @@
           Y = y / R,
           d = X * X + Y * Y;
         if (d > 1) continue;
-        const l = Math.max(0, -X * 0.55 - Y * 0.5 + Math.sqrt(1 - d) * 0.67); // แสงมาจากต้นไม้ด้านซ้าย
+        const l = Math.max(0, -X * 0.55 - Y * 0.5 + Math.sqrt(1 - d) * 0.67); // light comes from the tree on the left
         put(
           cx + x,
           cy + y,
@@ -259,7 +259,7 @@
     ball(x, 40.5, 4.7);
     line(x - 6, 41, 2.75, 3, wood);
     ball(hx, 33, 3.7);
-    // ผ้าพันคอ
+    // Scarf
     const red = CONFIG.bow,
       dk = mix(red, [90, 0, 30], 0.35);
     for (let i = -6; i <= 6; i++) {
@@ -277,7 +277,7 @@
           [140, 14, 40],
         );
     }
-    // หน้า
+    // Face
     const blink = t % 3.8 < 0.18,
       coal = [14, 14, 40];
     for (const e of [-3, 1]) {
@@ -286,7 +286,7 @@
     str(hx - 5, 33, "<===", [255, 140, 26]);
     str(hx - 3, 35, "\\____/", coal);
     for (const b of [39.6, 42]) str(x - 1, b, "()", coal);
-    // หมวก
+    // Hat
     const hat = [98, 92, 158];
     str(hx - 7, 30, "===============", mix(hat, WHITE, 0.4), [52, 46, 104]);
     for (let r = 25; r < 30; r++)
@@ -326,7 +326,7 @@
     });
   }
 
-  // ===== ฉากหลังนิ่ง: ป่าสนและพื้นหิมะ =====
+  // ===== Static backdrop: pine forest and snowy ground =====
   function backdrop() {
     buf = new Array(cols * rows);
     for (let y = -oy; y < HORIZON; y++)
@@ -375,7 +375,7 @@
           ),
         );
       }
-    // เว้นช่องหลังต้นไม้ ตุ๊กตาหิมะ และตัวหนังสือ
+    // Leave gaps behind the tree, the snowman and the text
     const base = buf;
     buf = new Array(cols * rows);
     t = 0;
@@ -426,7 +426,7 @@
     }
   }
 
-  // ===== หิมะ =====
+  // ===== Snow =====
   function seed() {
     flakes = Array.from(
       {
@@ -493,7 +493,7 @@
     frame(0);
   }
 
-  // ===== ควบคุม =====
+  // ===== Controls =====
   let on = !matchMedia("(prefers-reduced-motion:reduce)").matches,
     last = 0;
   // ===== Control card =====

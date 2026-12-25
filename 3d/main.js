@@ -1,8 +1,8 @@
 {
-  // ===== ค่าที่ปรับได้ =====
+  // ===== Settings =====
   const CONFIG = {
     text: "MERRY CHRISTMAS",
-    cell: [7, 4, 3], // ความกว้างตัวอักษร (px): ปกติ / สูง / สูงสุด
+    cell: [7, 4, 3], // character width (px): normal / high / ultra
     snow: [500, 1600, 4000],
     fps: 30,
     bulbs: 230,
@@ -127,7 +127,7 @@
       px: { value: 1 },
     };
 
-    // เพิ่มแสงในตัวให้วัสดุมาตรฐาน
+    // Adds a glow term to the standard material
     let key = 0;
     const patch = (m, decl, vert, emit) => {
       const k = "p" + key++;
@@ -174,7 +174,7 @@
       return g;
     };
 
-    // ===== แสง =====
+    // ===== Lights =====
     scene.add(new T.HemisphereLight("#7f92f0", "#4a4590", 0.55));
     const moonL = add(new T.DirectionalLight("#b9c8ff", 0.85), -7, 12, 9);
     moonL.castShadow = true;
@@ -195,7 +195,7 @@
     ];
     const starL = add(new T.PointLight("#ffc4cc", 1, 6, 2), 0, 7.1, 0.8);
 
-    // ===== ท้องฟ้า ดวงจันทร์ ดาว =====
+    // ===== Sky, moon, stars =====
     scene.add(
       new T.Mesh(
         new T.SphereGeometry(110, 32, 24),
@@ -210,7 +210,7 @@
       ),
     );
     const dots = (n, f, size, color, op, blend) => {
-      // จุดแสงนุ่ม
+      // Soft points of light
       const p = [],
         a = [];
       for (let i = 0; i < n; i++) {
@@ -272,7 +272,7 @@
     );
     dots(1, () => [-27, 33, -69, [0.5, 0.6, 1, 0]], 34, 0, 0.5);
 
-    // ===== พื้นหิมะ =====
+    // ===== Snowy ground =====
     const gh = (x, z) => {
       const d = Math.hypot(x, z),
         k = T.MathUtils.smoothstep(d, 4, 16);
@@ -294,7 +294,7 @@
       m.castShadow = false;
     }
 
-    // ===== ป่าสน =====
+    // ===== Pine forest =====
     {
       const pos = [],
         col = [],
@@ -354,7 +354,7 @@
       scene.add(im);
     }
 
-    // ===== ต้นคริสต์มาส =====
+    // ===== Christmas tree =====
     const Y0 = 0.75,
       Y1 = 6.75,
       RAD = (t) => 2.65 * Math.pow(1 - t, 0.88) + 0.04,
@@ -473,7 +473,7 @@
       scene.add(im);
     }
 
-    // สายรุ้ง: ขนฟูพันเป็นเกลียว
+    // Garland: fluffy tinsel wound in a spiral
     {
       const p = [];
       for (let i = 0; i < 20; i++) {
@@ -512,7 +512,7 @@
       scene.add(im);
     }
 
-    // หลอดไฟ + แสงฟุ้ง
+    // Light bulbs and their glow
     {
       const im = new T.InstancedMesh(
           new T.SphereGeometry(0.05, 10, 8),
@@ -555,7 +555,7 @@
       );
     }
 
-    // ลูกบอลเงา
+    // Shiny ornaments
     {
       const e = document.createElement("canvas");
       e.width = 256;
@@ -613,7 +613,7 @@
       scene.add(im, ic);
     }
 
-    // โบว์แดง
+    // Red bows
     const red = std("#e0142e", {
         side: T.DoubleSide,
         roughness: 0.4,
@@ -661,7 +661,7 @@
       scene.add(b);
     });
 
-    // ดาวยอดต้น
+    // Star on top of the tree
     const star = new T.Group();
     {
       const p = [],
@@ -721,7 +721,7 @@
       g.rotation.y = r;
     });
 
-    // ===== ตุ๊กตาหิมะ =====
+    // ===== Snowman =====
     const man = new T.Group(),
       head = new T.Group(),
       armR = new T.Group(),
@@ -786,7 +786,7 @@
         head,
       );
       nose.rotation.x = PI / 2 - 0.06;
-      // หมวก
+      // Hat
       const hat = new T.Group(),
         felt = std("#34305e", { roughness: 0.9, side: T.DoubleSide });
       mesh(
@@ -831,7 +831,7 @@
       add(hat, -0.02, 0.74, -0.03, head);
       hat.rotation.z = -0.1;
       hat.rotation.x = -0.08;
-      // ผ้าพันคอ
+      // Scarf
       const c = document.createElement("canvas");
       c.width = 64;
       c.height = 8;
@@ -868,7 +868,7 @@
         tail.push(par);
         if (i < 7) par = add(new T.Group(), 0, -0.12, 0, par);
       }
-      // แขนกิ่งไม้
+      // Twig arms
       const twig = (pts, r) =>
         new T.TubeGeometry(
           new T.CatmullRomCurve3(pts.map((q) => V(...q))),
@@ -1148,7 +1148,7 @@
       };
     }
 
-    // ===== หิมะ =====
+    // ===== Snow =====
     const SN = Math.max(...CONFIG.snow),
       flakes = (() => {
         const p = [];
@@ -1180,9 +1180,9 @@
         return m;
       })();
 
-    // ===== แปลงเป็น ASCII =====
-    // รอบ 1: หนึ่งพิกเซลต่อหนึ่งตัวอักษร เทียบความสว่าง 2x3 จุดในช่องกับรูปทรงของทุกตัวอักษร
-    // รอบ 2: วาดตัวอักษรจาก atlas
+    // ===== ASCII conversion =====
+    // Pass 1: one pixel per character. Compares the brightness of 2x3 points in the cell with the shape of every character.
+    // Pass 2: draws the characters from the atlas
     const GL = Array.from({ length: 95 }, (_, i) =>
         String.fromCharCode(32 + i),
       ),
@@ -1295,7 +1295,7 @@
       A.uniforms.shp.value = t;
     }
 
-    // ===== กล้อง =====
+    // ===== Camera =====
     let yaw = 0.1,
       pitch = 0.1,
       zoom = 1,
@@ -1522,7 +1522,7 @@
       }
     }
 
-    // ===== ควบคุม =====
+    // ===== Controls =====
     let on = !matchMedia("(prefers-reduced-motion:reduce)").matches,
       last = 0;
     const pts = new Map();
@@ -1630,7 +1630,7 @@
       }
     };
     addEventListener("resize", resize);
-    // สีที่เขียนเป็น hex ต้องแปลงเป็น linear ก่อนคำนวณแสง
+    // Colours written as hex must become linear before lighting
     {
       const seen = new Set();
       scene.fog.color.convertSRGBToLinear();
@@ -1661,7 +1661,7 @@
     };
     requestAnimationFrame(loop);
   };
-  // แยกกรณี WebGL ใช้ไม่ได้ (สร้าง context ไม่ได้) ออกจาก error อื่นในโค้ด
+  // Tells "WebGL is unavailable" (no context) apart from any other error
   const noWebGL = (e) => {
     if (/webgl/i.test(String(e && e.message))) return true;
     try {
@@ -1681,7 +1681,7 @@
     const m = $("msg");
     if (m)
       m.textContent = noWebGL(e)
-        ? "แสดงฉาก 3D ไม่ได้ เบราว์เซอร์นี้อาจปิด WebGL อยู่ ลองเปิดในเบราว์เซอร์อื่น"
-        : "ฉาก 3D ทำงานผิดพลาด ลองโหลดหน้านี้ใหม่อีกครั้ง";
+        ? "The 3D scene cannot be shown. WebGL may be turned off in this browser. Try another browser."
+        : "Something went wrong in the 3D scene. Try reloading the page.";
   }
 }

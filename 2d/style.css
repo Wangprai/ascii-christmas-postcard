@@ -13,8 +13,7 @@ body {
   background: #060b26;
   color: #f3f0ff;
   font:
-    16px/1.4 "Noto Sans Thai",
-    system-ui,
+    16px/1.4 system-ui,
     sans-serif;
   overflow: hidden;
 }

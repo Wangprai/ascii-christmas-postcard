@@ -1,64 +1,78 @@
 # Master Prompt: ASCII Christmas 3D
 
-คัดลอกข้อความในกรอบไปใช้ได้เลย แก้เฉพาะค่าใน [ ]
+Copy the text in the box and use it as it is. Only change the values in [ ].
 
 ```text
-# บทบาท
-คุณเป็น creative developer ที่เชี่ยวชาญ Three.js, GLSL shader และ ASCII art
+# Role
+You are a creative developer who specialises in Three.js, GLSL shaders and ASCII art.
 
-# เป้าหมาย
-สร้างฉากคริสต์มาส 3D ที่แสดงผลเป็น ASCII แบบมีสีและเคลื่อนไหวต่อเนื่อง
-ประกอบด้วยต้นคริสต์มาสและตุ๊กตาหิมะ
+# Goal
+Create a 3D Christmas scene that is displayed as ASCII, in colour and in continuous motion.
+It contains a Christmas tree and a snowman.
 
-# แพลตฟอร์ม
-- [HTML + JavaScript เปิดในเบราว์เซอร์ได้ทันที] ใช้ Three.js ได้
-- รองรับคอมพิวเตอร์และมือถือ
+# Platform
+- [HTML + JavaScript that opens directly in a browser]. Three.js is allowed.
+- Works on computers and phones
+- Works offline: no fonts, icons or scripts loaded from outside
 
-# บรรยากาศ
-ป่าสนหิมะตอนกลางคืน แสงอุ่นจากต้นไม้ตัดกับแสงจันทร์สีน้ำเงินเย็น
+# Mood
+A snowy pine forest at night. Warm light from the tree against cool blue moonlight.
 
-# โมเดล
-1. ต้นคริสต์มาส: ใบสนเป็นเส้นแยก ใช้ InstancedMesh หลายพันกิ่ง
-   ไฟประมาณ 230 ดวง ลูกบอลเงาสะท้อน 70 ลูก โบว์แดง 15 อัน
-   สายรุ้งขนฟูสีม่วงพันเป็นเกลียว และดาว 8 แฉกบนยอด
-2. ตุ๊กตาหิมะ: ลูกหิมะ 3 ลูกผิวไม่เรียบ หมวกทรงสูง ตาและปากถ่าน
-   จมูกแครอท ผ้าพันคอลายแดงขาว แขนกิ่งไม้
-3. ฉาก: กล่องของขวัญ เนินหิมะ ป่าสน ดวงจันทร์ ดาว
-4. ข้อความ 3D "[MERRY CHRISTMAS]" ด้านหน้า
+# Models
+1. Christmas tree: needles are separate strands, thousands of branches with InstancedMesh.
+   About 230 lights, 70 reflective ornaments, 15 red bows,
+   a fluffy purple garland wound in a spiral, and an 8-pointed star on top
+2. Snowman: 3 snowballs with an uneven surface, top hat, coal eyes and mouth,
+   carrot nose, red and white striped scarf, twig arms
+3. Setting: gifts on both sides of the sign, snowy hills, pine forest, moon, stars.
+   Gifts must not sink into the tree or touch the snowman
+4. A dark wooden 3D sign standing in the snow in front of the tree, with snow on its top edge.
+   It says "[MERRY CHRISTMAS]" in two rows, in thick letters of a single bright cream colour
+   with a constant glow that does not flicker, and a border of bare wood around the text
 
-# แสง
-- แสงจันทร์มีเงา แสงอุ่นจากต้นไม้ส่องถึงตุ๊กตาหิมะ
-- ไฟแต่ละดวงส่องสว่างใบไม้รอบๆ ตามระยะห่าง
-- พื้นหิมะเป็นสีน้ำเงินอมม่วง ไม่ขาวจ้า และแปลงสี hex เป็น linear ให้ถูกต้อง
+# Lighting
+- Moonlight casts shadows, warm light from the tree reaches the snowman
+- Each light brightens the needles around it according to distance
+- The snow is blue-violet, not glaring white, and hex colours are converted to linear correctly
 
 # Animation
-- ไฟ 3 กลุ่มกะพริบคนละจังหวะ ประกายวิ่งตามสายรุ้ง
-- ดาวหมุนช้าๆ และสว่างหรี่สลับกัน
-- ตุ๊กตาหิมะโบกมือ กะพริบตา เอียงหัว ผ้าพันคอสะบัด
-- หิมะตกหลายระดับความลึก แตะที่ภาพแล้วลมพัด
-- กล้องแกว่งช้าๆ เมื่อไม่มีคนควบคุม
+- 3 groups of lights twinkle at different rhythms, sparkles run along the garland
+- The star turns slowly while it brightens and dims
+- The snowman waves, blinks and tilts its head, the scarf flutters
+- Snow falls at several depths, tapping the picture makes the wind blow.
+  Snowflakes never pass in front of the text on the sign
+- The camera swings slowly when nobody is controlling it, less in portrait than in landscape
 
-# เทคนิค ASCII
-- ทำทั้งหมดด้วย shader บน GPU ห้ามวาดตัวอักษรทีละตัวด้วย canvas 2D
-- รอบที่ 1: เรนเดอร์ฉากที่ 4x6 พิกเซลต่อหนึ่งช่องตัวอักษร
-- รอบที่ 2: วัดความสว่าง 2x3 จุดในแต่ละช่อง แล้วเลือกตัวอักษร
-  จาก ASCII 95 ตัวที่มีรูปทรงใกล้ที่สุด ไม่ใช่เลือกจากความสว่างอย่างเดียว
-- รอบที่ 3: วาดจาก font atlas โดยใช้สีจากฉาก และสีพื้นช่องที่เข้มกว่า
-- ช่องตัวอักษรกว้าง 3-7 px ปรับได้ 3 ระดับ
+# ASCII technique
+- Do everything with shaders on the GPU. Do not draw characters one by one with canvas 2D
+- Pass 1: render the scene at 4x6 pixels per character cell
+- Pass 2: measure the brightness of 2x3 points in each cell, then pick the character
+  with the closest shape out of the 95 ASCII characters, not by brightness alone
+- Pass 3: draw from a font atlas using the scene colour, with a darker cell background
+- Character cells are 3-7 px wide, adjustable in 3 levels
 
-# การควบคุม
-- ลากหมุน ซูม และใช้คีย์บอร์ดได้
-- ปุ่มสลับ ASCII/3D ปกติ ความละเอียด ปริมาณหิมะ หยุด/เล่น คัดลอกเป็นข้อความ
+# Controls
+- Can be rotated, zoomed and used with the keyboard
+- One control card with a title and a fold button. Every option is visible at the same time
+  as segmented controls: View (ASCII, 3D), Detail (Normal, High, Ultra), Snow (Light, Medium, Heavy).
+  Below them, Pause/Play and Copy frame (copies the picture as text) with inline SVG icons
+- Wide screens: card about 260px wide, top left, open.
+  Below 640px: a round button, top right, opens the card from the bottom of the screen
+- Buttons at least 44px high, visible keyboard focus.
+  Arrow keys inside the card do not rotate the camera
+- No backdrop-filter, because it makes phones stutter
 
-# ข้อกำหนด
-- จำกัดที่ 30 fps และรองรับ prefers-reduced-motion
-- รวมค่าที่ปรับได้ไว้ใน CONFIG บนสุดของโค้ด
-- แจ้งข้อความที่เข้าใจง่ายเมื่อใช้ WebGL ไม่ได้
+# Requirements
+- Limit to 30 fps and support prefers-reduced-motion
+- Collect the adjustable values in CONFIG at the top of the code
+- Show an easy to understand message when WebGL is not available
 
-# ตรวจก่อนส่ง
-- ข้อความอ่านออก ไม่มีวัตถุตกขอบทั้งจอกว้างและจอมือถือ
-- สีไม่จ้าหรือซีด และทุกส่วนขยับจริง
+# Check before delivery
+- The text on the sign is readable in ASCII: letter strokes at least 3 cells wide at 1280x800
+  and 2 cells at 390x844, contrast against the sign at least 4.5:1
+- Nothing is cut off on wide screens or phones, even at both ends of the camera swing
+- Colours are neither glaring nor washed out, and every part really moves
 
-# ผลลัพธ์
-ส่งโค้ดฉบับสมบูรณ์ที่รันได้ทันที ห้ามย่อหรือละส่วนใด
+# Result
+Deliver the complete code, ready to run. Do not shorten or leave out any part.
 ```

@@ -1,63 +1,89 @@
 # ASCII Christmas
 
-ฉากต้นคริสต์มาสและตุ๊กตาหิมะแบบ ASCII มีสีและเคลื่อนไหว
+A Christmas tree and a snowman in ASCII, in colour and in motion.
 
-## วิธีเปิด
+## How to open it
 
-แตกไฟล์ zip แล้วดับเบิลคลิก `3d/index.html` หรือ `2d/index.html`
-ไม่ต้องติดตั้งอะไรและไม่ต้องต่ออินเทอร์เน็ต เวอร์ชัน 3D ต้องใช้เบราว์เซอร์ที่เปิด WebGL2
+Unzip the files and double-click `3d/index.html` or `2d/index.html`.
+There is nothing to install and no internet connection is needed. The 3D version needs a browser with WebGL2 turned on.
 
-ปุ่ม "คัดลอกภาพ" อาจต้องเปิดผ่านเว็บเซิร์ฟเวอร์ในบางเบราว์เซอร์:
+In some browsers the "Copy frame" button only works through a web server:
 
     python3 -m http.server 8000
 
-แล้วเปิด http://localhost:8000/3d/
+Then open http://localhost:8000/3d/
 
-## โครงสร้าง
+## Structure
 
-    3d/index.html       หน้าเว็บเวอร์ชัน 3D
-    3d/style.css        หน้าตาปุ่มและพื้นหลัง
-    3d/main.js          โมเดล แสง animation และ shader แปลงเป็น ASCII
+    3d/index.html       page and control card of the 3D version
+    3d/style.css        look of the card and the background
+    3d/main.js          models, lights, animation and the shader that turns the scene into ASCII
     3d/lib/             Three.js r128 (MIT License)
-    2d/                 เวอร์ชัน 2D ไม่ใช้ library
-    MASTER_PROMPT.md    prompt สำหรับให้ AI สร้างฉากแนวนี้
+    2d/                 2D version, uses no library
+    MASTER_PROMPT.md    prompt for having an AI build a scene like this one
 
-## การควบคุมเวอร์ชัน 3D
+## Control card
 
-- ลาก หรือปุ่มลูกศร: หมุน
-- ล้อเมาส์ สองนิ้ว หรือปุ่ม + และ -: ซูม
-- แตะหรือคลิก: ลมพัด
+On wide screens the card sits in the top left corner and is open. The arrow next to the title folds it.
+Below 640px it starts as a round button in the top right corner. The button opens the card from the bottom of the screen. Close it with the X, a tap outside the card, or Esc.
+On a phone held sideways the card starts folded so it does not cover the scene.
 
-## ปรับแต่ง
-
-แก้ค่าใน `CONFIG` ด้านบนของ `main.js`
-
-| ค่า (3D) | ความหมาย |
+| Control | Options |
 |---|---|
-| `text` | ข้อความหน้าต้นไม้ |
-| `cell` | ความกว้างตัวอักษรเป็น px ใน 3 ระดับ ยิ่งน้อยยิ่งละเอียด |
-| `snow` | จำนวนหิมะ 3 ระดับ |
-| `fps` | เฟรมต่อวินาทีสูงสุด |
-| `bulbs`, `ornaments`, `bows` | จำนวนไฟ ลูกบอล และโบว์ |
-| `bulbColors`, `ornamentColors` | สี ต้องมี 4 สี |
+| View (3D version only) | ASCII, 3D |
+| Detail (3D version only, off in the 3D view) | Normal, High, Ultra |
+| Snow | Light, Medium, Heavy |
+| Pause / Play | stops and resumes the animation |
+| Copy frame | copies the current frame as text (off in the 3D view) |
 
-เวอร์ชัน 2D (`2d/main.js`) มี `CONFIG` คนละชุด สีทุกค่าเขียนเป็น `[R, G, B]` ค่า 0-255
+With the keyboard, Tab moves between the controls and the arrow keys change the selected option.
 
-| ค่า (2D) | ความหมาย |
+## Moving around in the 3D version
+
+- Drag, or arrow keys: rotate
+- Mouse wheel, two fingers, or the + and - keys: zoom
+- Tap or click: a gust of wind
+
+While the focus is inside the control card, the arrow keys change its options and do not rotate the camera. Click the scene to use them for the camera again.
+
+When nobody is controlling it, the camera swings slowly: 0.6 radians to each side in landscape and 0.25 in portrait. In portrait the camera distance is worked out from the size of the scene, so that nothing is cut off.
+
+## Customising
+
+Edit the values in `CONFIG` at the top of `main.js`.
+
+| Value (3D) | Meaning |
 |---|---|
-| `text` | ข้อความหน้าต้นไม้ (ใช้ `FONT` ในไฟล์เดียวกัน) |
-| `fps` | เฟรมต่อวินาทีสูงสุด (ค่าเริ่มต้น 15) |
-| `snow` | จำนวนหิมะ 3 ระดับ น้อย / ปานกลาง / หนัก (ปรับเพิ่มลดตามความกว้างจอ) |
-| `twinkle` | ความเร็วไฟกะพริบ 1 คือปกติ |
-| `wave` | ความเร็วโบกมือของตุ๊กตาหิมะ 1 คือปกติ |
-| `leafDark`, `leafLit` | สีใบสน: พื้นช่องส่วนมืด และตัวอักษรส่วนที่โดนแสงไฟ |
-| `garland` | สีสายรุ้งที่พันต้นไม้ |
-| `bow` | สีโบว์และผ้าพันคอ |
-| `star` | สีดาวบนยอดต้น |
-| `bulbs` | สีหลอดไฟ ต้องมี 4 สี |
+| `text` | text on the wooden sign, split into two rows at a space |
+| `cell` | character width in px for the 3 detail levels. Smaller means finer |
+| `snow` | number of snowflakes for the 3 levels |
+| `fps` | maximum frames per second |
+| `bulbs`, `ornaments`, `bows` | number of lights, ornaments and bows |
+| `bulbColors`, `ornamentColors` | colours, there must be 4 |
 
-ข้อความใช้ได้เฉพาะตัวอักษรที่มีใน `FONT` คือ A C E H I M R S T Y และเว้นวรรค
-ถ้าจะใช้ตัวอื่น ให้เพิ่มใน `FONT` เป็นเลข 0 และ 1 เรียงทีละแถว สูง 5 แถว
-เช่น `L:'100100100100111'` คือกว้าง 3 สูง 5
+The 2D version (`2d/main.js`) has its own `CONFIG`. Every colour is written as `[R, G, B]` with values 0-255.
 
-ถ้าภาพกระตุก ให้เพิ่มค่า `cell` หรือลด `snow`
+| Value (2D) | Meaning |
+|---|---|
+| `text` | text in front of the tree (uses the `FONT` in the same file) |
+| `fps` | maximum frames per second (default 15) |
+| `snow` | number of snowflakes for the 3 levels light / medium / heavy (scaled with the screen width) |
+| `twinkle` | speed of the twinkling lights, 1 is normal |
+| `wave` | speed of the snowman's wave, 1 is normal |
+| `leafDark`, `leafLit` | needle colours: background of the dark cells, and characters lit by the bulbs |
+| `garland` | colour of the garland around the tree |
+| `bow` | colour of the bows and the scarf |
+| `star` | colour of the star on top of the tree |
+| `bulbs` | colours of the light bulbs, there must be 4 |
+
+### Letters
+
+The text can only use letters that exist in `FONT`, plus spaces.
+
+- 3D version: all letters A-Z. Lower case is turned into capitals, and long texts shrink to fit the sign.
+- 2D version: A C E H I M R S T Y.
+
+To add another character, add it to `FONT` as 0s and 1s, row by row, 5 rows high.
+For example, `L:'100100100100111'` is 3 wide and 5 high.
+
+If the picture stutters, increase `cell` or lower `snow`.
