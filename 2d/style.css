@@ -1,0 +1,53 @@
+:root {
+  color-scheme: dark;
+}
+* {
+  box-sizing: border-box;
+}
+html,
+body {
+  height: 100%;
+}
+body {
+  margin: 0;
+  background: #060b26;
+  color: #f3f0ff;
+  font:
+    16px/1.4 "Noto Sans Thai",
+    system-ui,
+    sans-serif;
+  overflow: hidden;
+}
+canvas {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  display: block;
+  touch-action: manipulation;
+}
+nav {
+  position: fixed;
+  top: 12px;
+  right: 12px;
+  display: flex;
+  gap: 8px;
+}
+button {
+  min-height: 44px;
+  padding: 0 14px;
+  border: 1px solid #6f78bd;
+  border-radius: 6px;
+  background: #0d1540;
+  color: inherit;
+  font: inherit;
+  font-size: 15px;
+  cursor: pointer;
+}
+button:hover {
+  background: #1c2866;
+}
+button:focus-visible {
+  outline: 3px solid #ffd9e2;
+  outline-offset: 2px;
+}

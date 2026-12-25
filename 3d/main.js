@@ -1,0 +1,1339 @@
+{
+  // ===== ค่าที่ปรับได้ =====
+  const CONFIG = {
+    text: "MERRY CHRISTMAS",
+    cell: [7, 4, 3], // ความกว้างตัวอักษร (px): ปกติ / สูง / สูงสุด
+    snow: [500, 1600, 4000],
+    fps: 30,
+    bulbs: 230,
+    ornaments: 70,
+    bows: 15,
+    bulbColors: ["#ffd27a", "#ffe9c0", "#ff9fb0", "#ffc24a"],
+    ornamentColors: ["#e8364f", "#ffb7c6", "#f4c04e", "#b48cf0"],
+  };
+  const FONT = {
+    M: "1000111011101011000110001",
+    E: "111100110100111",
+    R: "110101110101101",
+    Y: "101101010010010",
+    C: "111100100100111",
+    H: "101101111101101",
+    I: "111010010010111",
+    S: "111100111001111",
+    T: "111010010010010",
+    A: "010101111101101",
+  };
+  const $ = (id) => document.getElementById(id),
+    cv = $("c");
+  const start = () => {
+    const T = THREE,
+      PI = Math.PI,
+      V = (x, y, z) => new T.Vector3(x, y, z),
+      C = (c) => new T.Color(c).convertSRGBToLinear();
+    let sd = 7;
+    const rnd = () => {
+        sd = (sd * 16807) % 2147483647;
+        return sd / 2147483647;
+      },
+      rr = (a, b) => a + rnd() * (b - a);
+    const renderer = new T.WebGLRenderer({
+      canvas: cv,
+      antialias: true,
+      powerPreference: "high-performance",
+    });
+    renderer.outputEncoding = T.sRGBEncoding;
+    renderer.toneMapping = T.ACESFilmicToneMapping;
+    renderer.toneMappingExposure = 1.05;
+    renderer.shadowMap.enabled = true;
+    renderer.shadowMap.type = T.PCFSoftShadowMap;
+    renderer.shadowMap.autoUpdate = false;
+    const scene = new T.Scene(),
+      cam = new T.PerspectiveCamera(35, 1, 0.1, 200);
+    scene.fog = new T.Fog("#101b52", 18, 50);
+    const U = {
+      t: { value: 0 },
+      ph: { value: V(1, 1, 1) },
+      wind: { value: 0 },
+      px: { value: 1 },
+    };
+
+    // เพิ่มแสงในตัวให้วัสดุมาตรฐาน
+    let key = 0;
+    const patch = (m, decl, vert, emit) => {
+      const k = "p" + key++;
+      m.customProgramCacheKey = () => k;
+      m.onBeforeCompile = (s) => {
+        Object.assign(s.uniforms, { uT: U.t, uPh: U.ph });
+        s.vertexShader =
+          "uniform float uT;uniform vec3 uPh;varying vec3 vE;\n" +
+          decl +
+          s.vertexShader.replace(
+            "#include <begin_vertex>",
+            "#include <begin_vertex>\n" + vert,
+          );
+        s.fragmentShader =
+          "varying vec3 vE;\n" +
+          s.fragmentShader.replace(
+            "#include <emissivemap_fragment>",
+            "#include <emissivemap_fragment>\ntotalEmissiveRadiance+=" +
+              emit +
+              ";",
+          );
+      };
+      return m;
+    };
+    const add = (o, x = 0, y = 0, z = 0, p = scene) => {
+      o.position.set(x, y, z);
+      p.add(o);
+      return o;
+    };
+    const mesh = (geo, mat, x, y, z, p) => {
+      const m = new T.Mesh(geo, mat);
+      m.castShadow = m.receiveShadow = true;
+      return add(m, x, y, z, p);
+    };
+    const std = (color, o = {}) =>
+      new T.MeshStandardMaterial({ color, roughness: 0.8, ...o });
+    const dummy = new T.Object3D();
+    const tris = (list, normals) => {
+      const g = new T.BufferGeometry();
+      g.setAttribute("position", new T.Float32BufferAttribute(list, 3));
+      if (normals)
+        g.setAttribute("normal", new T.Float32BufferAttribute(normals, 3));
+      else g.computeVertexNormals();
+      return g;
+    };
+
+    // ===== แสง =====
+    scene.add(new T.HemisphereLight("#7f92f0", "#4a4590", 0.55));
+    const moonL = add(new T.DirectionalLight("#b9c8ff", 0.85), -7, 12, 9);
+    moonL.castShadow = true;
+    moonL.shadow.mapSize.set(2048, 2048);
+    Object.assign(moonL.shadow.camera, {
+      left: -8,
+      right: 8,
+      top: 9,
+      bottom: -6,
+      far: 40,
+    });
+    moonL.shadow.bias = -0.0006;
+    moonL.shadow.normalBias = 0.03;
+    const warm = [
+      add(new T.PointLight("#ffc070", 1.5, 9, 2), 1.7, 2.6, 2.7),
+      add(new T.PointLight("#ffb060", 1.2, 8, 2), -2.2, 1.2, 2.8),
+      add(new T.PointLight("#ffb060", 1, 8, 2), 0, 1.2, -3),
+    ];
+    const starL = add(new T.PointLight("#ffc4cc", 1, 6, 2), 0, 7.1, 0.8);
+
+    // ===== ท้องฟ้า ดวงจันทร์ ดาว =====
+    scene.add(
+      new T.Mesh(
+        new T.SphereGeometry(110, 32, 24),
+        new T.ShaderMaterial({
+          side: T.BackSide,
+          depthWrite: false,
+          vertexShader:
+            "varying float h;void main(){h=normalize(position).y;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}",
+          fragmentShader:
+            "varying float h;void main(){vec3 c=mix(vec3(.012,.024,.115),vec3(.0015,.003,.022),smoothstep(-.02,.5,h));gl_FragColor=vec4(c,1.);\n#include <encodings_fragment>\n}",
+        }),
+      ),
+    );
+    const dots = (n, f, size, color, op, blend) => {
+      // จุดแสงนุ่ม
+      const p = [],
+        a = [];
+      for (let i = 0; i < n; i++) {
+        const q = f(i);
+        p.push(q[0], q[1], q[2]);
+        a.push(...(q[3] || [1, 1, 1, 0]));
+      }
+      const g = new T.BufferGeometry();
+      g.setAttribute("position", new T.Float32BufferAttribute(p, 3));
+      g.setAttribute("a", new T.Float32BufferAttribute(a, 4));
+      const m = new T.Points(
+        g,
+        new T.ShaderMaterial({
+          transparent: true,
+          depthWrite: false,
+          blending: blend || T.AdditiveBlending,
+          uniforms: {
+            uPh: U.ph,
+            uT: U.t,
+            px: U.px,
+            s: { value: size },
+            o: { value: op },
+          },
+          vertexShader:
+            "attribute vec4 a;uniform vec3 uPh;uniform float px,s,uT;varying vec3 c;void main(){vec4 v=modelViewMatrix*vec4(position,1.);gl_Position=projectionMatrix*v;float k=a.w<.5?.7+.3*sin(uT*2.+position.x*9.):a.w<1.5?uPh.x:a.w<2.5?uPh.y:uPh.z;c=a.rgb*k;gl_PointSize=s*px/-v.z;}",
+          fragmentShader:
+            "uniform float o;varying vec3 c;void main(){float d=length(gl_PointCoord-.5)*2.;float g=pow(max(0.,1.-d),2.2);gl_FragColor=vec4(c,g*o);\n#include <encodings_fragment>\n}",
+        }),
+      );
+      m.frustumCulled = false;
+      scene.add(m);
+      return m;
+    };
+    dots(
+      700,
+      () => {
+        const a = rr(0, 2 * PI),
+          y = rr(0.08, 1),
+          r = Math.sqrt(1 - y * y);
+        return (
+          [a, y, r].length && [
+            Math.cos(a) * r * 95,
+            y * 95,
+            Math.sin(a) * r * 95,
+            [0.75, 0.82, 1, 0],
+          ]
+        );
+      },
+      1.1,
+      0,
+      1,
+    );
+    const moon = add(
+      new T.Mesh(
+        new T.SphereGeometry(3.4, 32, 24),
+        new T.MeshBasicMaterial({ color: "#f4efdc", fog: false }),
+      ),
+      -27,
+      33,
+      -70,
+    );
+    dots(1, () => [-27, 33, -69, [0.5, 0.6, 1, 0]], 34, 0, 0.5);
+
+    // ===== พื้นหิมะ =====
+    const gh = (x, z) => {
+      const d = Math.hypot(x, z),
+        k = T.MathUtils.smoothstep(d, 4, 16);
+      return (
+        (Math.sin(x * 0.32 + 1) * Math.cos(z * 0.27) * 0.9 +
+          Math.sin(x * 0.11 - z * 0.16) * 1.3) *
+          k +
+        Math.sin(x * 1.3 + z) * Math.cos(z * 1.7 - x * 0.4) * 0.05
+      );
+    };
+    {
+      const g = new T.PlaneGeometry(130, 130, 220, 220);
+      g.rotateX(-PI / 2);
+      const p = g.attributes.position;
+      for (let i = 0; i < p.count; i++)
+        p.setY(i, gh(p.getX(i), p.getZ(i)) + (rnd() - 0.5) * 0.025);
+      g.computeVertexNormals();
+      const m = mesh(g, std("#8f9be6", { roughness: 0.95 }));
+      m.castShadow = false;
+    }
+
+    // ===== ป่าสน =====
+    {
+      const pos = [],
+        col = [],
+        dark = C("#12304a"),
+        lit = C("#c9d6ff"),
+        N = 22,
+        tri = (a, b, c, ca, cb, cc) => {
+          pos.push(...a, ...b, ...c);
+          for (const q of [ca, cb, cc]) col.push(q.r, q.g, q.b);
+        };
+      for (let l = 0; l < 11; l++) {
+        const y = 0.8 + l * 0.72,
+          R = 2.1 * (1 - l / 11.6),
+          top = [0, y + 1.25, 0];
+        for (let i = 0; i < N; i++) {
+          const pt = (j) => {
+            const a = ((j % N) / N) * 2 * PI + l,
+              r =
+                R *
+                (j % 2 ? 1 : 0.6) *
+                (0.85 + 0.3 * Math.abs(Math.sin((j % N) * 7.3 + l)));
+            return [Math.cos(a) * r, y - r * 0.22, Math.sin(a) * r];
+          };
+          const a = pt(i),
+            b = pt(i + 1),
+            m = i % 2 ? a : b,
+            mid = (q) => [q[0] * 0.5, y + 0.5, q[2] * 0.5],
+            snow = dark
+              .clone()
+              .lerp(lit, 0.35 + 0.5 * Math.abs(Math.sin(i * 3.1 + l * 1.7)));
+          tri(top, mid(b), mid(a), dark, snow, snow);
+          tri(mid(a), mid(b), b, snow, snow, dark);
+          tri(mid(a), b, a, snow, dark, dark);
+        }
+      }
+      const g = tris(pos);
+      g.setAttribute("color", new T.Float32BufferAttribute(col, 3));
+      const n = 150,
+        im = new T.InstancedMesh(
+          g,
+          std("#fff", { vertexColors: true, side: T.DoubleSide, roughness: 1 }),
+          n,
+        );
+      for (let i = 0; i < n; i++) {
+        const a = i * 2.39996,
+          r = 10.5 + 24 * Math.sqrt(i / n) + rr(-0.8, 0.8),
+          x = Math.cos(a) * r,
+          z = Math.sin(a) * r - 1,
+          s = rr(0.75, 1.35);
+        const front = z > 5 ? 0 : 1;
+        dummy.position.set(x, gh(x, z) - 0.3, z);
+        dummy.rotation.set(0, rr(0, 6), 0);
+        dummy.scale.set(s * front, s * rr(0.95, 1.25) * front, s * front);
+        dummy.updateMatrix();
+        im.setMatrixAt(i, dummy.matrix);
+      }
+      scene.add(im);
+    }
+
+    // ===== ต้นคริสต์มาส =====
+    const Y0 = 0.75,
+      Y1 = 6.75,
+      RAD = (t) => 2.65 * Math.pow(1 - t, 0.88) + 0.04,
+      surf = (t, a, o = 0) =>
+        V(
+          Math.cos(a) * (RAD(t) + o),
+          Y0 + (Y1 - Y0) * t - 0.12,
+          Math.sin(a) * (RAD(t) + o),
+        );
+    const spread = (n, off, o) =>
+      Array.from({ length: n }, (_, i) => {
+        const t = 1 - Math.sqrt(1 - ((i + 0.5) / n) * 0.97);
+        return {
+          p: surf(t, i * 2.39996 + off, o),
+          t,
+          a: i * 2.39996 + off,
+          g: i % 3,
+        };
+      });
+    const bulbs = spread(CONFIG.bulbs, 0, 0.1).map((b, i) => ({
+      ...b,
+      c: C(CONFIG.bulbColors[(i % 7) % 4]),
+    }));
+    mesh(
+      new T.CylinderGeometry(0.26, 0.36, 1.5, 14),
+      std("#5a3823"),
+      0,
+      0.5,
+      0,
+    );
+    {
+      const p = [],
+        nn = [],
+        needle = (z, dx, dy, l) => {
+          const w = 0.018;
+          p.push(-w, 0, z, w, 0, z, dx * l, dy * l, z + l * 0.75);
+          for (let k = 0; k < 3; k++) nn.push(dx * 0.5, 0.75, 0.45);
+        };
+      for (let i = 0; i < 26; i++) {
+        const z = i / 26,
+          l = 0.3 * (1 - z * 0.45);
+        needle(z, 1, 0.05, l);
+        needle(z, -1, 0.05, l);
+        needle(z + 0.02, i % 2 ? 0.5 : -0.5, 0.75, l * 0.75);
+      }
+      p.push(-0.02, 0, 0, 0.02, 0, 0, 0, 0, 1.15);
+      nn.push(0, 1, 0, 0, 1, 0, 0, 1, 0);
+      const F = [],
+        LV = 34;
+      for (let l = 0; l < LV; l++) {
+        const t = l / LV,
+          R = RAD(t) * (0.86 + 0.16 * ((l % 4) / 3)),
+          n = Math.round(7 + 25 * (1 - t));
+        for (let b = 0; b < n; b++) {
+          const a = ((b + rnd() * 0.5) / n) * 2 * PI + l * 1.7,
+            y = Y0 + (Y1 - Y0) * t,
+            k = Math.max(2, Math.round(R * 2.2));
+          for (let j = 0; j < k; j++) {
+            const f = (j + 0.75) / k,
+              r = R * f - 0.2;
+            F.push({
+              x: Math.cos(a) * r,
+              y: y + 0.28 * (1 - f) - f * f * 0.16,
+              z: Math.sin(a) * r,
+              a: a + (j === k - 1 ? 0 : j % 2 ? 0.65 : -0.65) + rr(-0.15, 0.15),
+              s: (0.4 + 0.32 * (1 - t)) * rr(0.85, 1.15),
+              f,
+              tilt: rr(0.0, 0.3),
+            });
+          }
+        }
+      }
+      for (let i = 0; i < 26; i++)
+        F.push({
+          x: 0,
+          y: Y1 - 0.25 + rnd() * 0.3,
+          z: 0,
+          a: i * 2.4,
+          s: 0.3,
+          f: 1,
+          tilt: rr(-1.1, -0.2),
+        });
+      const g = tris(p, nn),
+        glow = new Float32Array(F.length * 3),
+        im = new T.InstancedMesh(g, null, F.length),
+        c = new T.Color(),
+        d1 = C("#0d5030"),
+        d2 = C("#2f9444"),
+        sn = C("#dfe8ff");
+      F.forEach((q, i) => {
+        dummy.position.set(q.x, q.y, q.z);
+        dummy.rotation.set(q.tilt, PI / 2 - q.a, 0, "YXZ");
+        dummy.scale.setScalar(q.s);
+        dummy.updateMatrix();
+        im.setMatrixAt(i, dummy.matrix);
+        c.copy(d1)
+          .lerp(d2, rnd())
+          .multiplyScalar(0.3 + 0.8 * q.f * q.f);
+        if (q.f > 0.8 && rnd() < 0.1) c.lerp(sn, 0.6);
+        im.setColorAt(i, c);
+        const X = q.x + Math.cos(q.a) * q.s * 0.5,
+          Z = q.z + Math.sin(q.a) * q.s * 0.5;
+        for (const b of bulbs) {
+          const D = (X - b.p.x) ** 2 + (q.y - b.p.y) ** 2 + (Z - b.p.z) ** 2;
+          if (D < 0.9) glow[i * 3 + b.g] += Math.exp(-D / 0.13);
+        }
+      });
+      g.setAttribute("glow", new T.InstancedBufferAttribute(glow, 3));
+      im.material = patch(
+        std("#fff", { side: T.DoubleSide, roughness: 0.75 }),
+        "attribute vec3 glow;\n",
+        "float gl=dot(glow,uPh);vE=vec3(.30,.40,.035)*gl*(.35+.65*position.z);",
+        "vE",
+      );
+      im.castShadow = im.receiveShadow = true;
+      scene.add(im);
+    }
+
+    // สายรุ้ง: ขนฟูพันเป็นเกลียว
+    {
+      const p = [];
+      for (let i = 0; i < 20; i++) {
+        const d = V(rr(-1, 1), rr(-1, 1), rr(-1, 1)).normalize(),
+          s = V(rr(-1, 1), rr(-1, 1), rr(-1, 1))
+            .cross(d)
+            .normalize()
+            .multiplyScalar(0.014),
+          l = rr(0.11, 0.19);
+        p.push(-s.x, -s.y, -s.z, s.x, s.y, s.z, d.x * l, d.y * l, d.z * l);
+      }
+      const n = 1150,
+        g = tris(p),
+        im = new T.InstancedMesh(g, null, n),
+        at = new Float32Array(n);
+      for (let i = 0; i < n; i++) {
+        const u = 1 - Math.sqrt(1 - i / n),
+          t = 0.03 + u * 0.92,
+          a = Math.pow(t, 0.9) * 2 * PI * 5.2 + 2.6,
+          q = surf(t, a, 0.1);
+        q.y += Math.sin(a * 5) * 0.05;
+        dummy.position.copy(q);
+        dummy.rotation.set(rr(0, 6), rr(0, 6), 0);
+        dummy.scale.setScalar(0.75 + 0.45 * (1 - t));
+        dummy.updateMatrix();
+        im.setMatrixAt(i, dummy.matrix);
+        at[i] = i;
+      }
+      g.setAttribute("ti", new T.InstancedBufferAttribute(at, 1));
+      im.material = patch(
+        std("#b48cf0", { side: T.DoubleSide, roughness: 0.35, metalness: 0.2 }),
+        "attribute float ti;\n",
+        "float w=pow(.5+.5*sin(ti*.07-uT*2.6),6.);vE=vec3(.16,.08,.30)+vec3(.6,.45,.6)*w;",
+        "vE",
+      );
+      scene.add(im);
+    }
+
+    // หลอดไฟ + แสงฟุ้ง
+    {
+      const im = new T.InstancedMesh(
+          new T.SphereGeometry(0.05, 10, 8),
+          null,
+          bulbs.length,
+        ),
+        g = new Float32Array(bulbs.length);
+      bulbs.forEach((b, i) => {
+        dummy.position.copy(b.p);
+        dummy.rotation.set(0, 0, 0);
+        dummy.scale.set(1, 1.35, 1);
+        dummy.updateMatrix();
+        im.setMatrixAt(i, dummy.matrix);
+        im.setColorAt(i, b.c);
+        g[i] = b.g;
+      });
+      im.geometry.setAttribute("gi", new T.InstancedBufferAttribute(g, 1));
+      im.material = patch(
+        std("#fff"),
+        "attribute float gi;\n",
+        "vE=instanceColor*(gi<.5?uPh.x:gi<1.5?uPh.y:uPh.z)*2.6;",
+        "vE",
+      );
+      scene.add(im);
+      dots(
+        bulbs.length,
+        (i) => {
+          const b = bulbs[i],
+            o = b.p.clone().setY(0).normalize().multiplyScalar(0.09);
+          return [
+            b.p.x + o.x,
+            b.p.y,
+            b.p.z + o.z,
+            [b.c.r, b.c.g * 0.85, b.c.b * 0.7, b.g + 1],
+          ];
+        },
+        0.55,
+        0,
+        0.3,
+      );
+    }
+
+    // ลูกบอลเงา
+    {
+      const e = document.createElement("canvas");
+      e.width = 256;
+      e.height = 128;
+      const x = e.getContext("2d"),
+        gr = x.createLinearGradient(0, 0, 0, 128);
+      gr.addColorStop(0, "#0b1650");
+      gr.addColorStop(0.48, "#5a6ad0");
+      gr.addColorStop(0.52, "#cfd4ff");
+      gr.addColorStop(1, "#6a68b8");
+      x.fillStyle = gr;
+      x.fillRect(0, 0, 256, 128);
+      for (let i = 0; i < 46; i++) {
+        x.fillStyle = ["#fff3c8", "#ffd080", "#ffffff"][i % 3];
+        x.beginPath();
+        x.arc(rr(0, 256), rr(15, 95), rr(1, 4), 0, 7);
+        x.fill();
+      }
+      const env = new T.CanvasTexture(e);
+      env.mapping = T.EquirectangularReflectionMapping;
+      env.encoding = T.sRGBEncoding;
+      const O = spread(CONFIG.ornaments, 1.1, 0.1),
+        cap = std("#e8c060", { metalness: 0.6, roughness: 0.3 });
+      const im = new T.InstancedMesh(
+          new T.SphereGeometry(0.15, 24, 18),
+          new T.MeshPhongMaterial({
+            color: "#fff",
+            specular: "#fff",
+            shininess: 110,
+            envMap: env,
+            combine: T.MixOperation,
+            reflectivity: 0.28,
+          }),
+          O.length,
+        ),
+        ic = new T.InstancedMesh(
+          new T.CylinderGeometry(0.04, 0.05, 0.06, 10),
+          cap,
+          O.length,
+        );
+      O.forEach((o, i) => {
+        const s = 0.75 + 0.45 * (1 - o.t);
+        dummy.rotation.set(0, 0, 0);
+        dummy.scale.setScalar(s);
+        dummy.position.copy(o.p);
+        dummy.position.y -= 0.1;
+        dummy.updateMatrix();
+        im.setMatrixAt(i, dummy.matrix);
+        im.setColorAt(i, C(CONFIG.ornamentColors[i % 4]));
+        dummy.position.y += 0.17 * s;
+        dummy.updateMatrix();
+        ic.setMatrixAt(i, dummy.matrix);
+      });
+      im.castShadow = true;
+      scene.add(im, ic);
+    }
+
+    // โบว์แดง
+    const red = std("#e0142e", {
+        side: T.DoubleSide,
+        roughness: 0.4,
+        emissive: "#5a0410",
+      }),
+      gold = std("#f2c04a", {
+        roughness: 0.35,
+        metalness: 0.3,
+        emissive: "#3a2600",
+      });
+    const loopG = new T.TorusGeometry(0.16, 0.055, 8, 24);
+    loopG.scale(1.25, 0.8, 1.3);
+    const tailS = new T.Shape(
+        [
+          [-0.05, 0],
+          [0.05, 0],
+          [0.13, -0.5],
+          [0.06, -0.44],
+          [-0.02, -0.52],
+        ].map((q) => new T.Vector2(...q)),
+      ),
+      tailG = new T.ExtrudeGeometry(tailS, {
+        depth: 0.025,
+        bevelEnabled: false,
+      }),
+      knotG = new T.SphereGeometry(0.08, 12, 10);
+    const bow = (s, mat = red) => {
+      const g = new T.Group();
+      for (const k of [-1, 1]) {
+        const l = mesh(loopG, mat, k * 0.21, 0.03, 0, g);
+        l.rotation.z = k * 0.35;
+        const q = mesh(tailG, mat, k * 0.03, -0.02, -0.01, g);
+        q.rotation.z = k * 0.42;
+      }
+      mesh(knotG, mat, 0, 0, 0.04, g);
+      g.scale.setScalar(s);
+      return g;
+    };
+    spread(CONFIG.bows, 2.0, 0.2).forEach((o) => {
+      const b = bow(0.75 + 0.45 * (1 - o.t));
+      b.position.copy(o.p);
+      b.rotation.y = PI / 2 - o.a;
+      b.rotation.x = -0.25;
+      scene.add(b);
+    });
+
+    // ดาวยอดต้น
+    const star = new T.Group();
+    {
+      const p = [],
+        n = 16,
+        pt = (i) => {
+          const a = (i / n) * 2 * PI + PI / 2,
+            r = i % 2 ? 0.2 : i % 4 ? 0.44 : 0.72;
+          return [Math.cos(a) * r, Math.sin(a) * r, 0];
+        };
+      for (let i = 0; i < n; i++) {
+        const a = pt(i),
+          b = pt((i + 1) % n);
+        p.push(0, 0, 0.17, ...a, ...b, 0, 0, -0.17, ...b, ...a);
+      }
+      star.m = new T.MeshStandardMaterial({
+        color: "#ff9aa8",
+        emissive: "#ff7f90",
+        roughness: 0.25,
+        metalness: 0.3,
+        flatShading: true,
+      });
+      const a = mesh(tris(p), star.m, 0, 0, 0, star),
+        b = mesh(tris(p), star.m, 0, 0, 0, star);
+      b.rotation.y = PI / 2;
+      b.scale.setScalar(0.8);
+    }
+    add(star, 0, 7.25, 0);
+    const halo = dots(1, () => [0, 7.25, 0.3, [1, 0.62, 0.68, 1]], 4.2, 0, 0.6);
+
+    // ของขวัญ
+    [
+      [-1.55, 2.35, 0.85, 0.65, 0.75, "#c8203a", 0.3],
+      [-0.55, 2.95, 0.6, 0.5, 0.6, "#f0e6ff", -0.35],
+      [0.65, 2.6, 0.75, 0.85, 0.65, "#7a55d8", 0.15],
+      [-2.6, 1.7, 0.6, 0.95, 0.6, "#1f8a58", 0.7],
+      [1.55, 2.1, 0.55, 0.45, 0.55, "#f3b83f", -0.2],
+    ].forEach(([x, z, w, h, d, c, r], i) => {
+      const g = new T.Group();
+      mesh(
+        new T.BoxGeometry(w, h, d),
+        std(c, { roughness: 0.5 }),
+        0,
+        h / 2,
+        0,
+        g,
+      );
+      const m = i % 2 ? red : gold;
+      mesh(new T.BoxGeometry(w * 0.16, h + 0.02, d + 0.02), m, 0, h / 2, 0, g);
+      mesh(new T.BoxGeometry(w + 0.02, h + 0.02, d * 0.16), m, 0, h / 2, 0, g);
+      const b = bow(0.8, m);
+      add(b, 0, h + 0.1, 0, g);
+      b.rotation.x = -0.9;
+      add(g, x, gh(x, z) - 0.04, z);
+      g.rotation.y = r;
+    });
+
+    // ===== ตุ๊กตาหิมะ =====
+    const man = new T.Group(),
+      head = new T.Group(),
+      armR = new T.Group(),
+      tail = [];
+    {
+      const sn = std("#f6f5ff", { roughness: 0.95, emissive: "#1a1d4a" }),
+        coal = std("#15151f", { roughness: 0.55 }),
+        wood = std("#7a4c2c");
+      const snow = (r, x, y, z, p) => {
+        const g = new T.SphereGeometry(r, 64, 48),
+          a = g.attributes.position,
+          v = V(0, 0, 0);
+        for (let i = 0; i < a.count; i++) {
+          v.fromBufferAttribute(a, i);
+          const k =
+            1 +
+            0.012 *
+              (Math.sin(v.x * 9 + v.y * 5) + Math.sin(v.z * 11 - v.y * 7)) +
+            0.006 * Math.sin(v.x * 31 + v.z * 27 + v.y * 29);
+          a.setXYZ(i, v.x * k, v.y * k * 0.95, v.z * k);
+        }
+        g.computeVertexNormals();
+        return mesh(g, sn, x, y, z, p);
+      };
+      snow(1.02, 0, 0.85, 0, man);
+      snow(0.74, 0, 2.22, 0, man);
+      snow(0.54, 0, 0.36, 0, head);
+      add(head, 0, 2.92, 0, man);
+      const on = (geo, mat, r, a, e, p, y) => {
+        const m = mesh(
+          geo,
+          mat,
+          Math.sin(a) * Math.cos(e) * r,
+          y + Math.sin(e) * r * 0.95,
+          Math.cos(a) * Math.cos(e) * r,
+          p,
+        );
+        return m;
+      };
+      const lump = new T.IcosahedronGeometry(0.07, 1),
+        lumpS = new T.IcosahedronGeometry(0.042, 1);
+      on(lump, coal, 0.53, -0.36, 0.28, head, 0.36);
+      on(lump, coal, 0.53, 0.36, 0.28, head, 0.36);
+      head.eyes = head.children.slice(-2);
+      for (let i = -3; i <= 3; i++)
+        on(lumpS, coal, 0.54, i * 0.15, -0.5 + i * i * 0.028, head, 0.36);
+      for (const e of [0.5, 0.12, -0.28]) on(lump, coal, 0.74, 0, e, man, 2.22);
+      const cp = [];
+      for (let i = 0; i <= 14; i++)
+        cp.push(
+          new T.Vector2(
+            0.095 * (1 - i / 14) + (i % 3 ? 0 : 0.007) * (1 - i / 14),
+            i * 0.043,
+          ),
+        );
+      const nose = mesh(
+        new T.LatheGeometry(cp, 16),
+        std("#ff7a18", { emissive: "#5a1d00" }),
+        0,
+        0.36,
+        0.48,
+        head,
+      );
+      nose.rotation.x = PI / 2 - 0.06;
+      // หมวก
+      const hat = new T.Group(),
+        felt = std("#34305e", { roughness: 0.9, side: T.DoubleSide });
+      mesh(
+        new T.LatheGeometry(
+          [
+            [0, 0],
+            [0.6, 0],
+            [0.63, 0.03],
+            [0.6, 0.06],
+            [0.39, 0.06],
+            [0.37, 0.3],
+            [0.4, 0.68],
+            [0.37, 0.72],
+            [0, 0.72],
+          ].map((q) => new T.Vector2(...q)),
+          40,
+        ),
+        felt,
+        0,
+        0,
+        0,
+        hat,
+      );
+      mesh(
+        new T.CylinderGeometry(0.385, 0.4, 0.14, 40, 1, true),
+        red,
+        0,
+        0.14,
+        0,
+        hat,
+      );
+      mesh(new T.CylinderGeometry(0.36, 0.39, 0.05, 32), sn, 0, 0.74, 0, hat);
+      for (const k of [0, 2.1, 4.2])
+        mesh(
+          new T.SphereGeometry(0.055, 10, 8),
+          red,
+          0.43 + Math.cos(k) * 0.05,
+          0.16 + Math.sin(k) * 0.05,
+          0.1,
+          hat,
+        );
+      add(hat, -0.02, 0.74, -0.03, head);
+      hat.rotation.z = -0.1;
+      hat.rotation.x = -0.08;
+      // ผ้าพันคอ
+      const c = document.createElement("canvas");
+      c.width = 64;
+      c.height = 8;
+      const x = c.getContext("2d");
+      x.fillStyle = "#d81430";
+      x.fillRect(0, 0, 64, 8);
+      x.fillStyle = "#fff4f0";
+      x.fillRect(0, 0, 18, 8);
+      const tx = new T.CanvasTexture(c);
+      tx.wrapS = T.RepeatWrapping;
+      tx.repeat.x = 9;
+      tx.encoding = T.sRGBEncoding;
+      const tg = new T.TorusGeometry(0.47, 0.13, 14, 60);
+      tg.scale(1, 1, 1.15);
+      const sc = mesh(
+        tg,
+        std("#fff", { map: tx, emissive: "#300008" }),
+        0,
+        2.86,
+        0,
+        man,
+      );
+      sc.rotation.x = PI / 2;
+      let par = add(new T.Group(), 0.3, 2.82, 0.5, man);
+      for (let i = 0; i < 8; i++) {
+        mesh(
+          new T.BoxGeometry(0.24, 0.125, 0.06),
+          i % 3 === 1 ? std("#fff4f0") : red,
+          0,
+          -0.06,
+          0,
+          par,
+        );
+        tail.push(par);
+        if (i < 7) par = add(new T.Group(), 0, -0.12, 0, par);
+      }
+      // แขนกิ่งไม้
+      const twig = (pts, r) =>
+        new T.TubeGeometry(
+          new T.CatmullRomCurve3(pts.map((q) => V(...q))),
+          16,
+          r,
+          7,
+        );
+      const arm = (p) => {
+        mesh(
+          twig(
+            [
+              [0, 0, 0],
+              [0.35, 0.06, 0.02],
+              [0.7, 0.02, 0],
+              [1.1, 0.12, 0.03],
+            ],
+            0.042,
+          ),
+          wood,
+          0,
+          0,
+          0,
+          p,
+        );
+        mesh(
+          twig(
+            [
+              [1.05, 0.1, 0],
+              [1.2, 0.26, 0.02],
+              [1.24, 0.42, 0],
+            ],
+            0.026,
+          ),
+          wood,
+          0,
+          0,
+          0,
+          p,
+        );
+        mesh(
+          twig(
+            [
+              [1.05, 0.1, 0],
+              [1.28, 0.17, 0],
+              [1.46, 0.26, 0.03],
+            ],
+            0.026,
+          ),
+          wood,
+          0,
+          0,
+          0,
+          p,
+        );
+        mesh(
+          twig(
+            [
+              [1.05, 0.1, 0],
+              [1.26, 0.04, 0.05],
+              [1.42, -0.02, 0.06],
+            ],
+            0.024,
+          ),
+          wood,
+          0,
+          0,
+          0,
+          p,
+        );
+        mesh(
+          twig(
+            [
+              [0.6, 0.03, 0],
+              [0.72, 0.2, 0.05],
+              [0.74, 0.3, 0.05],
+            ],
+            0.022,
+          ),
+          wood,
+          0,
+          0,
+          0,
+          p,
+        );
+      };
+      arm(armR);
+      add(armR, 0.6, 2.4, 0.1, man);
+      const armL = new T.Group();
+      arm(armL);
+      add(armL, -0.6, 2.3, 0.15, man);
+      armL.rotation.set(0, PI - 0.55, 0.12);
+      armL.scale.setScalar(0.8);
+      add(man, 3.35, 0.02, 1.3);
+      man.rotation.y = -0.22;
+    }
+
+    // ===== ตัวอักษร 3D =====
+    {
+      const s = 0.088,
+        vox = [];
+      let x = 0;
+      [...CONFIG.text].forEach((L, li) => {
+        const f = FONT[L];
+        if (!f) {
+          x += 2.4;
+          return;
+        }
+        const w = f.length / 5;
+        [...f].forEach((b, j) => {
+          if (b === "1") vox.push([x + (j % w), 4 - Math.floor(j / w), li]);
+        });
+        x += w + 1;
+      });
+      const mat = patch(
+          std("#fff", { roughness: 0.5 }),
+          "",
+          "vE=instanceColor*(.42+.3*sin(uT*2.-instanceMatrix[3].x*1.6));",
+          "vE",
+        ),
+        im = new T.InstancedMesh(
+          new T.BoxGeometry(s * 1.28, s * 1.7, s * 2.4),
+          mat,
+          vox.length,
+        ),
+        cs = ["#ffb020", "#f0203c", "#18a058"];
+      vox.forEach((q, i) => {
+        const X = (q[0] - (x - 2) / 2) * s * 1.28;
+        dummy.rotation.set(0, 0, 0);
+        dummy.scale.setScalar(1);
+        dummy.position.set(X, q[1] * s * 1.7 + 0.12, 0);
+        dummy.updateMatrix();
+        im.setMatrixAt(i, dummy.matrix);
+        im.setColorAt(i, C(cs[q[2] % 3]));
+      });
+      im.castShadow = true;
+      add(im, 0.85, 0, 4.3);
+    }
+
+    // ===== หิมะ =====
+    const SN = Math.max(...CONFIG.snow),
+      flakes = (() => {
+        const p = [];
+        for (let i = 0; i < SN; i++) p.push(rnd(), rnd(), rnd());
+        const g = new T.BufferGeometry();
+        g.setAttribute("position", new T.Float32BufferAttribute(p, 3));
+        const m = new T.Points(
+          g,
+          new T.ShaderMaterial({
+            transparent: true,
+            depthWrite: false,
+            uniforms: { uT: U.t, wd: U.wind, px: U.px },
+            vertexShader:
+              "uniform float uT,wd,px;varying float a;void main(){float s=fract(position.x*91.7);vec3 p=fract(position+vec3(wd*.05*(1.+s)+sin(uT*.6+s*40.)*.012,-uT*(.045+.05*s),cos(uT*.5+s*30.)*.012));p=(p-vec3(.5,0.,.5))*vec3(26.,13.,24.);p.y-=.3;vec4 v=viewMatrix*vec4(p,1.);gl_Position=projectionMatrix*v;a=smoothstep(2.,5.,-v.z);gl_PointSize=(.07+.07*s)*px/-v.z;}",
+            fragmentShader:
+              "varying float a;void main(){float d=length(gl_PointCoord-.5)*2.;gl_FragColor=vec4(vec3(.9,.94,1.),a*smoothstep(1.,.3,d));\n#include <encodings_fragment>\n}",
+          }),
+        );
+        m.frustumCulled = false;
+        scene.add(m);
+        return m;
+      })();
+
+    // ===== แปลงเป็น ASCII =====
+    // รอบ 1: หนึ่งพิกเซลต่อหนึ่งตัวอักษร เทียบความสว่าง 2x3 จุดในช่องกับรูปทรงของทุกตัวอักษร
+    // รอบ 2: วาดตัวอักษรจาก atlas
+    const GL = Array.from({ length: 95 }, (_, i) =>
+        String.fromCharCode(32 + i),
+      ),
+      N = GL.length;
+    const quad = new T.Mesh(new T.PlaneGeometry(2, 2), null),
+      qs = new T.Scene(),
+      qc = new T.Camera();
+    quad.frustumCulled = false;
+    qs.add(quad);
+    const vs = "void main(){gl_Position=vec4(position.xy,0.,1.);}",
+      opt = {
+        vertexShader: vs,
+        depthTest: false,
+        depthWrite: false,
+        blending: T.NoBlending,
+        toneMapped: false,
+      };
+    const A = new T.ShaderMaterial({
+      ...opt,
+      uniforms: {
+        src: { value: null },
+        shp: { value: null },
+        grid: { value: new T.Vector2() },
+      },
+      fragmentShader: `uniform sampler2D src,shp;uniform vec2 grid;
+  vec3 S(vec2 o){return texture2D(src,(floor(gl_FragCoord.xy)+o)/grid).rgb;}
+  float L(vec3 c){return dot(c,vec3(.3,.56,.14));}
+  void main(){vec3 a=S(vec2(.25,.833)),b=S(vec2(.75,.833)),c=S(vec2(.25,.5)),d=S(vec2(.75,.5)),e=S(vec2(.25,.167)),f=S(vec2(.75,.167));
+    vec3 p=vec3(L(a),L(b),L(c)),q=vec3(L(d),L(e),L(f));
+    float mx=max(max(max(p.x,p.y),p.z),max(max(q.x,q.y),q.z))+.0001;
+    vec3 col=(a*p.x+b*p.y+c*p.z+d*q.x+e*q.y+f*q.z)/(p.x+p.y+p.z+q.x+q.y+q.z+.0001);
+    float lv=smoothstep(.02,.85,pow(mx,.75));p=pow(p/mx,vec3(2.2))*lv;q=pow(q/mx,vec3(2.2))*lv;
+    float best=1e9,id=0.;
+    for(int i=0;i<${N};i++){float u=(float(i)+.5)/${N}.;vec3 g=texture2D(shp,vec2(u,.25)).rgb-p,h=texture2D(shp,vec2(u,.75)).rgb-q;float k=dot(g,g)+dot(h,h);if(k<best){best=k;id=float(i);}}
+    gl_FragColor=vec4(col,id/255.);}`,
+    });
+    const B = new T.ShaderMaterial({
+      ...opt,
+      uniforms: {
+        cells: { value: null },
+        atlas: { value: null },
+        grid: { value: new T.Vector2() },
+        cell: { value: new T.Vector2() },
+      },
+      fragmentShader: `uniform sampler2D cells,atlas;uniform vec2 grid,cell;
+  void main(){vec2 c=floor(gl_FragCoord.xy/cell),f=(gl_FragCoord.xy-c*cell)/cell;vec4 q=texture2D(cells,(c+.5)/grid);float i=floor(q.a*255.+.5);
+    float m=texture2D(atlas,vec2((i+f.x)/${N}.,f.y)).r;float mx=max(q.r,max(q.g,q.b));float g=dot(q.rgb,vec3(.3,.56,.14));q.rgb=clamp(mix(vec3(g),q.rgb,1.25),0.,1.);vec3 hi=min(q.rgb*1.3+.03,vec3(1.));
+    gl_FragColor=vec4(mix(q.rgb*mix(.45,.68,mx),hi,m),1.);}`,
+    });
+    let rtS,
+      rtA,
+      cols,
+      rows,
+      W,
+      H,
+      dpr,
+      ascii = true,
+      res = 1,
+      lvl = 1;
+    function glyphs(w, h) {
+      const c = document.createElement("canvas");
+      c.width = w * N;
+      c.height = h;
+      const x = c.getContext("2d", { willReadFrequently: true });
+      x.fillStyle = "#000";
+      x.fillRect(0, 0, c.width, h);
+      x.fillStyle = "#fff";
+      x.textAlign = "center";
+      x.textBaseline = "middle";
+      x.font = `700 ${Math.round(w / 0.58)}px "DejaVu Sans Mono",Menlo,Consolas,monospace`;
+      GL.forEach((g, i) => {
+        x.save();
+        x.beginPath();
+        x.rect(i * w, 0, w, h);
+        x.clip();
+        x.fillText(g, (i + 0.5) * w, h * 0.53);
+        x.restore();
+      });
+      const t = new T.CanvasTexture(c);
+      t.minFilter = t.magFilter = T.NearestFilter;
+      t.generateMipmaps = false;
+      return t;
+    }
+    {
+      const w = 24,
+        h = 42,
+        c = glyphs(w, h).image,
+        d = c.getContext("2d").getImageData(0, 0, c.width, h).data,
+        v = [];
+      let mx = 0;
+      for (let i = 0; i < N; i++) {
+        const q = [0, 0, 0, 0, 0, 0];
+        for (let y = 0; y < h; y++)
+          for (let x = 0; x < w; x++)
+            q[Math.floor((y / h) * 3) * 2 + Math.floor((x / w) * 2)] +=
+              d[(y * c.width + i * w + x) * 4];
+        v.push(q);
+        mx = Math.max(mx, ...q);
+      }
+      const o = new Uint8Array(N * 2 * 4);
+      v.forEach((q, i) => {
+        for (let k = 0; k < 3; k++) {
+          o[i * 4 + k] = (q[k] / mx) * 255;
+          o[(N + i) * 4 + k] = (q[k + 3] / mx) * 255;
+        }
+        o[i * 4 + 3] = o[(N + i) * 4 + 3] = 255;
+      });
+      const t = new T.DataTexture(o, N, 2, T.RGBAFormat);
+      t.needsUpdate = true;
+      A.uniforms.shp.value = t;
+    }
+
+    // ===== กล้อง =====
+    let yaw = 0.1,
+      pitch = 0.1,
+      zoom = 1,
+      dist = 14,
+      idle = 0;
+    const aim = V(0.9, 3.3, 0);
+    function place() {
+      const d = dist * zoom;
+      pitch = Math.max(0.015, Math.min(1.1, pitch));
+      zoom = Math.max(0.35, Math.min(1.5, zoom));
+      cam.position.set(
+        aim.x + Math.sin(yaw) * Math.cos(pitch) * d,
+        aim.y + Math.sin(pitch) * d - 1.1 * (1 - pitch),
+        aim.z + Math.cos(yaw) * Math.cos(pitch) * d,
+      );
+      cam.position.y = Math.max(
+        cam.position.y,
+        gh(cam.position.x, cam.position.z) + 0.5,
+      );
+      cam.lookAt(aim);
+      scene.fog.near = d + 2;
+      scene.fog.far = d + 34;
+    }
+    function resize() {
+      W = innerWidth;
+      H = innerHeight;
+      dpr = Math.min(2, devicePixelRatio || 1);
+      renderer.setPixelRatio(dpr);
+      renderer.setSize(W, H, false);
+      cam.aspect = W / H;
+      cam.updateProjectionMatrix();
+      const k = Math.tan((35 * PI) / 360);
+      aim.y = 3.3 + Math.max(0, 1 - cam.aspect) * 1.8;
+      dist = Math.max(10.6 / 2 / k, 10.4 / 2 / (k * cam.aspect));
+      const w = Math.max(
+          3,
+          Math.round(Math.min(CONFIG.cell[res], W / [80, 140, 200][res]) * dpr),
+        ),
+        h = Math.round(w * 1.75),
+        dw = cv.width,
+        dh = cv.height;
+      cols = Math.ceil(dw / w);
+      rows = Math.ceil(dh / h);
+      rtS?.dispose();
+      rtA?.dispose();
+      B.uniforms.atlas.value?.dispose();
+      rtS = new T.WebGLRenderTarget(cols * 4, rows * 6, {
+        minFilter: T.LinearFilter,
+        magFilter: T.LinearFilter,
+      });
+      rtS.texture.encoding = T.sRGBEncoding;
+      rtA = new T.WebGLRenderTarget(cols, rows, {
+        minFilter: T.NearestFilter,
+        magFilter: T.NearestFilter,
+        depthBuffer: false,
+      });
+      A.uniforms.src.value = rtS.texture;
+      B.uniforms.cells.value = rtA.texture;
+      B.uniforms.atlas.value = glyphs(w, h);
+      A.uniforms.grid.value.set(cols, rows);
+      B.uniforms.grid.value.set(cols, rows);
+      B.uniforms.cell.value.set(w, h);
+      draw(0);
+    }
+    let gust = 0;
+    function draw(dt) {
+      const t = (U.t.value += dt);
+      gust *= Math.exp(-dt * 0.8);
+      U.wind.value += (0.25 + gust * 6) * dt;
+      U.ph.value.set(
+        0.35 + 0.65 * (0.5 + 0.5 * Math.sin(t * 2.1)),
+        0.35 + 0.65 * (0.5 + 0.5 * Math.sin(t * 2.9 + 2)),
+        0.35 + 0.65 * (0.5 + 0.5 * Math.sin(t * 1.6 + 4)),
+      );
+      if (dt && t > idle)
+        yaw += (Math.sin(t * 0.22) * 0.6 - yaw) * Math.min(1, dt * 0.5);
+      const p = 0.5 + 0.5 * Math.sin(t * 2.6);
+      star.rotation.y = t * 0.5;
+      star.scale.setScalar(1 + p * 0.1);
+      star.m.emissiveIntensity = 0.55 + p * 0.9;
+      starL.intensity = 0.7 + p;
+      halo.material.uniforms.o.value = 0.35 + p * 0.4;
+      warm.forEach(
+        (l, i) => (l.intensity = 1 + 0.5 * U.ph.value.getComponent(i)),
+      );
+      armR.rotation.z = 0.75 + Math.sin(t * 5.5) * 0.38;
+      head.rotation.z = Math.sin(t * 1.4) * 0.06;
+      head.rotation.y = -0.12 + Math.sin(t * 0.7) * 0.18;
+      head.eyes.forEach((e) => (e.scale.y = t % 3.8 < 0.16 ? 0.15 : 1));
+      tail.forEach((g, i) => {
+        g.rotation.z = i ? Math.sin(t * 4 - i * 0.7) * 0.1 + gust * 0.12 : 0.12;
+        g.rotation.x = i ? Math.sin(t * 3 - i * 0.6) * 0.07 : -0.12;
+      });
+      place();
+      const F = 1 / Math.tan((35 * PI) / 360) / 2;
+      if (ascii) {
+        U.px.value = rows * 6 * F;
+        renderer.setRenderTarget(rtS);
+        renderer.render(scene, cam);
+        quad.material = A;
+        renderer.setRenderTarget(rtA);
+        renderer.render(qs, qc);
+        quad.material = B;
+        renderer.setRenderTarget(null);
+        renderer.render(qs, qc);
+      } else {
+        U.px.value = cv.height * F;
+        renderer.setRenderTarget(null);
+        renderer.render(scene, cam);
+      }
+    }
+
+    // ===== ควบคุม =====
+    let on = !matchMedia("(prefers-reduced-motion:reduce)").matches,
+      last = 0;
+    const pts = new Map();
+    let pinch = 0,
+      moved = 0;
+    const redraw = () => {
+      idle = U.t.value + 5;
+      if (!on) draw(0);
+    };
+    cv.onpointerdown = (e) => {
+      cv.setPointerCapture(e.pointerId);
+      pts.set(e.pointerId, [e.clientX, e.clientY]);
+      pinch = 0;
+      moved = 0;
+    };
+    cv.onpointermove = (e) => {
+      const q = pts.get(e.pointerId);
+      if (!q) return;
+      const dx = e.clientX - q[0],
+        dy = e.clientY - q[1];
+      pts.set(e.pointerId, [e.clientX, e.clientY]);
+      moved += Math.abs(dx) + Math.abs(dy);
+      if (pts.size === 1) {
+        yaw -= dx * 0.006;
+        pitch += dy * 0.005;
+      } else {
+        const [a, b] = [...pts.values()],
+          d = Math.hypot(a[0] - b[0], a[1] - b[1]);
+        if (pinch) zoom *= pinch / d;
+        pinch = d;
+      }
+      redraw();
+    };
+    cv.onpointerup = cv.onpointercancel = (e) => {
+      pts.delete(e.pointerId);
+      pinch = 0;
+      if (moved < 6) gust = 1;
+    };
+    cv.addEventListener(
+      "wheel",
+      (e) => {
+        e.preventDefault();
+        zoom *= Math.exp(e.deltaY * 0.001);
+        redraw();
+      },
+      { passive: false },
+    );
+    cv.onkeydown = (e) => {
+      const k = {
+        ArrowLeft: [-0.1, 0],
+        ArrowRight: [0.1, 0],
+        ArrowUp: [0, 0.07],
+        ArrowDown: [0, -0.07],
+      }[e.key];
+      if (k) {
+        yaw += k[0];
+        pitch += k[1];
+      } else if (e.key === "+" || e.key === "=") zoom *= 0.92;
+      else if (e.key === "-") zoom *= 1.08;
+      else return;
+      e.preventDefault();
+      redraw();
+    };
+    const label = () => ($("play").textContent = on ? "หยุด" : "เล่น");
+    $("play").onclick = () => {
+      on = !on;
+      label();
+    };
+    $("mode").onclick = () => {
+      ascii = !ascii;
+      $("mode").textContent = ascii ? "ดูแบบ 3D ปกติ" : "ดูแบบ ASCII";
+      $("res").disabled = $("copy").disabled = !ascii;
+      $("res").style.opacity = $("copy").style.opacity = ascii ? 1 : 0.45;
+      draw(0);
+    };
+    $("res").onclick = () => {
+      res = (res + 1) % 3;
+      $("res").textContent = "ความละเอียด: " + ["ปกติ", "สูง", "สูงสุด"][res];
+      resize();
+    };
+    const setSnow = () => {
+      flakes.geometry.setDrawRange(0, CONFIG.snow[lvl]);
+      $("snow").textContent = "หิมะ: " + ["น้อย", "ปานกลาง", "หนัก"][lvl];
+    };
+    $("snow").onclick = () => {
+      lvl = (lvl + 1) % 3;
+      setSnow();
+      draw(0);
+    };
+    $("copy").onclick = async () => {
+      const b = new Uint8Array(cols * rows * 4);
+      renderer.readRenderTargetPixels(rtA, 0, 0, cols, rows, b);
+      let s = "";
+      for (let y = rows - 1; y >= 0; y--) {
+        let l = "";
+        for (let x = 0; x < cols; x++)
+          l += GL[b[(y * cols + x) * 4 + 3]] || " ";
+        s += l.trimEnd() + "\n";
+      }
+      try {
+        await navigator.clipboard.writeText(s);
+        $("copy").textContent = "คัดลอกแล้ว";
+      } catch {
+        $("copy").textContent = "คัดลอกไม่ได้";
+      }
+      setTimeout(() => ($("copy").textContent = "คัดลอกภาพ"), 1600);
+    };
+    addEventListener("resize", resize);
+    // สีที่เขียนเป็น hex ต้องแปลงเป็น linear ก่อนคำนวณแสง
+    {
+      const seen = new Set();
+      scene.fog.color.convertSRGBToLinear();
+      scene.traverse((o) => {
+        if (o.isLight) {
+          o.color.convertSRGBToLinear();
+          o.groundColor?.convertSRGBToLinear();
+        }
+        const m = o.material;
+        if (m && !m.isShaderMaterial && !seen.has(m)) {
+          seen.add(m);
+          m.color.convertSRGBToLinear();
+          m.emissive?.convertSRGBToLinear();
+        }
+      });
+    }
+    renderer.shadowMap.needsUpdate = true;
+    label();
+    setSnow();
+    resize();
+    $("msg").remove();
+    const loop = (n) => {
+      requestAnimationFrame(loop);
+      const d = n - last;
+      if (d < 1000 / CONFIG.fps - 3) return;
+      last = n;
+      if (on) draw(Math.min(0.1, d / 1000));
+    };
+    requestAnimationFrame(loop);
+  };
+  try {
+    start();
+  } catch (e) {
+    console.error(e);
+    const m = $("msg");
+    if (m)
+      m.textContent =
+        "แสดงฉาก 3D ไม่ได้ เบราว์เซอร์นี้อาจปิด WebGL อยู่ ลองเปิดในเบราว์เซอร์อื่น";
+  }
+}
