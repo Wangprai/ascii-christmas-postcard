@@ -64,7 +64,8 @@ A snowy pine forest at night. Warm light from the tree against cool blue moonlig
 - Wide screens: card about 260px wide, top left, open.
   Below 640px: a round button that looks like a red bauble with a gold cap, top right, opens the card from the bottom of the screen
 - Buttons at least 44px high, text contrast at least 4.5:1, visible keyboard focus.
-  Arrow keys inside the card do not rotate the camera
+  Arrow keys change the options when the card is reached with the keyboard,
+  and rotate the camera right after a mouse or touch press in the card
 - No backdrop-filter, because it makes phones stutter
 
 # Requirements

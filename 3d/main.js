@@ -1566,7 +1566,12 @@
       },
       { passive: false },
     );
+    // Was the card last used with a mouse or finger? Then the arrow keys belong
+    // to the camera. Tab hands them back to the options.
+    let pressed = false;
+    card.addEventListener("pointerdown", () => (pressed = true));
     addEventListener("keydown", (e) => {
+      if (e.key === "Tab") pressed = false;
       if (e.ctrlKey || e.metaKey || e.altKey) return;
       const k = {
         ArrowLeft: [-0.1, 0],
@@ -1575,8 +1580,8 @@
         ArrowDown: [0, -0.07],
       }[e.key];
       if (k) {
-        // Inside the card the arrow keys move between options instead
-        if (card.contains(e.target)) return;
+        // For keyboard users in the card, arrow keys move between options
+        if (!pressed && card.contains(e.target)) return;
         yaw += k[0];
         pitch += k[1];
       } else if (e.key === "+" || e.key === "=") zoom *= 0.92;

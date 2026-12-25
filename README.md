@@ -38,7 +38,7 @@ With the keyboard, Tab moves between the controls and the arrow keys change the 
 - Mouse wheel, two fingers, or the + and - keys: zoom
 - Tap or click: a gust of wind
 
-While the focus is inside the control card, the arrow keys change its options and do not rotate the camera. Click the scene to use them for the camera again.
+After a mouse or touch press in the control card, the arrow keys rotate the camera right away. When you move into the card with Tab, they change its options instead.
 
 When nobody is controlling it, the camera swings slowly: 0.6 radians to each side in landscape and 0.25 in portrait. In portrait the camera distance is worked out from the size of the scene, so that nothing is cut off.
 
