@@ -65,7 +65,8 @@ A snowy pine forest at night. Warm light from the tree against cool blue moonlig
 - Pass 2: measure the brightness of 2x3 points in each cell, then pick the character
   with the closest shape out of the 95 ASCII characters, not by brightness alone
 - Pass 3: draw from a font atlas using the scene colour, with a darker cell background
-- Character cells are 3-7 px wide, adjustable in 3 levels
+- Character cells are 3-7 px wide, adjustable in 3 levels: Normal, High and Ultra.
+  Starts at Ultra, the finest, on every screen size
 
 # Controls
 - Can be rotated, zoomed and used with the keyboard
@@ -86,12 +87,13 @@ A snowy pine forest at night. Warm light from the tree against cool blue moonlig
 
 # Requirements
 - Limit to 30 fps and support prefers-reduced-motion
-- Collect the adjustable values in CONFIG at the top of the code
+- Collect the adjustable values in CONFIG at the top of the code. The starting detail level is
+  one value there, read by both the scene and the menu
 - Show an easy to understand message when WebGL is not available
 
 # Check before delivery
 - The sign stays small, so it hides little of the tree. Every letter on it is still readable in ASCII
-  at High detail at 1280x800 and 390x844, with a contrast against the sign of at least 4.5:1
+  at the default Ultra detail at 1280x800 and 390x844, with a contrast against the sign of at least 4.5:1
 - Nothing is cut off on wide screens or phones, even at both ends of the camera swing
 - The intro looks right at 0.4, 0.8, 1.5, 2.0, 2.6, 2.8 and 4.0 seconds, and the scene after it
   is exactly the same as without an intro

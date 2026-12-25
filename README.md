@@ -55,7 +55,7 @@ In a window lower than the tag, such as a small phone held sideways, the whole o
 | Control | Options |
 |---|---|
 | View (3D version only) | ASCII, 3D |
-| Detail (3D version only, off in the 3D view) | Normal, High, Ultra |
+| Detail (3D version only, off in the 3D view) | Normal, High, Ultra. Starts at Ultra |
 | Snow | Light, Medium, Heavy |
 | Pause / Play | stops and resumes the animation. Starts paused when the system asks for reduced motion |
 | Hide | folds the tag |
@@ -80,6 +80,7 @@ Edit the values in `CONFIG` at the top of `main.js`.
 |---|---|
 | `text` | text on the wooden sign, split into two rows at a space |
 | `intro` | `true` plays the intro when the page loads, `false` shows the finished picture at once |
+| `detail` | detail level at the start: `0` = Normal, `1` = High, `2` = Ultra (default) |
 | `cell` | character width in px for the 3 detail levels. Smaller means finer |
 | `snow` | number of snowflakes for the 3 levels |
 | `fps` | maximum frames per second |
@@ -112,4 +113,4 @@ The text can only use letters that exist in `FONT`, plus spaces.
 To add another character, add it to `FONT` as 0s and 1s, row by row, 5 rows high.
 For example, `L:'100100100100111'` is 3 wide and 5 high.
 
-If the picture stutters, increase `cell` or lower `snow`.
+If the picture stutters, choose a lower Detail in the menu. To change it for good, lower `detail`, increase `cell` or lower `snow`.

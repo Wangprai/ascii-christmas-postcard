@@ -3,6 +3,7 @@
   const CONFIG = {
     text: "MERRY CHRISTMAS",
     intro: true, // false = no animation when the page loads
+    detail: 2, // detail level at the start: 0 = Normal, 1 = High, 2 = Ultra
     cell: [7, 4, 3], // character width (px): normal / high / ultra
     snow: [500, 1600, 4000],
     fps: 30,
@@ -1283,7 +1284,7 @@
       H,
       dpr,
       ascii = true,
-      res = 1,
+      res = CONFIG.detail,
       lvl = 1;
     function glyphs(w, h) {
       const c = document.createElement("canvas");
