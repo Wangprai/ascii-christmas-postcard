@@ -180,20 +180,18 @@
         const a = rr(0, 2 * PI),
           y = rr(0.08, 1),
           r = Math.sqrt(1 - y * y);
-        return (
-          [a, y, r].length && [
-            Math.cos(a) * r * 95,
-            y * 95,
-            Math.sin(a) * r * 95,
-            [0.75, 0.82, 1, 0],
-          ]
-        );
+        return [
+          Math.cos(a) * r * 95,
+          y * 95,
+          Math.sin(a) * r * 95,
+          [0.75, 0.82, 1, 0],
+        ];
       },
       1.1,
       0,
       1,
     );
-    const moon = add(
+    add(
       new T.Mesh(
         new T.SphereGeometry(3.4, 32, 24),
         new T.MeshBasicMaterial({ color: "#f4efdc", fog: false }),
@@ -1479,13 +1477,24 @@
     };
     requestAnimationFrame(loop);
   };
+  // แยกกรณี WebGL ใช้ไม่ได้ (สร้าง context ไม่ได้) ออกจาก error อื่นในโค้ด
+  const noWebGL = (e) => {
+    if (/webgl/i.test(String(e && e.message))) return true;
+    try {
+      const c = document.createElement("canvas");
+      return !(c.getContext("webgl2") || c.getContext("webgl"));
+    } catch {
+      return true;
+    }
+  };
   try {
     start();
   } catch (e) {
     console.error(e);
     const m = $("msg");
     if (m)
-      m.textContent =
-        "แสดงฉาก 3D ไม่ได้ เบราว์เซอร์นี้อาจปิด WebGL อยู่ ลองเปิดในเบราว์เซอร์อื่น";
+      m.textContent = noWebGL(e)
+        ? "แสดงฉาก 3D ไม่ได้ เบราว์เซอร์นี้อาจปิด WebGL อยู่ ลองเปิดในเบราว์เซอร์อื่น"
+        : "ฉาก 3D ทำงานผิดพลาด ลองโหลดหน้านี้ใหม่อีกครั้ง";
   }
 }
