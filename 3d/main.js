@@ -1133,7 +1133,7 @@
       // Called from resize.
       layoutSign = (portrait) => {
         const u = portrait ? 1.1 : 1,
-          v = portrait ? 1.35 : 1,
+          v = portrait ? 1.5 : 1,
           { x, y } = sign.position;
         if (sign.scale.y !== v) {
           sign.scale.set(u, v, 1);
