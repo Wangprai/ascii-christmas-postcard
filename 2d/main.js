@@ -2,6 +2,7 @@
   // ===== Settings =====
   const CONFIG = {
     text: "MERRY CHRISTMAS", // capital letters A-Z
+    intro: true, // false = no animation when the page loads
     fps: 15,
     snow: [60, 150, 320], // light / medium / heavy
     twinkle: 1, // speed of the twinkling lights
@@ -57,6 +58,10 @@
   };
   const mix = (a, b, t) =>
     a.map((v, i) => v + (b[i] - v) * Math.max(0, Math.min(1, t)));
+  const smooth = (x, a, b) => {
+    x = Math.max(0, Math.min(1, (x - a) / (b - a)));
+    return x * x * (3 - 2 * x);
+  };
   const css = (c) => `rgb(${c[0] | 0},${c[1] | 0},${c[2] | 0})`;
   const pick = (s, n) => s[Math.min(s.length - 1, Math.floor(n * s.length))];
   const WHITE = [255, 255, 255],
@@ -81,6 +86,54 @@
     level = 1,
     wind = 0,
     t = 0;
+
+  // ===== Intro: same order and times as in the 3D version =====
+  // it = clock in seconds, runs on real time so slow devices do not stretch it.
+  // DONE makes every intro term exactly 0 or 1.
+  const DONE = Infinity,
+    DARK = [3, 5, 19],
+    FLAKE = [204, 219, 255],
+    EDGE = [219, 230, 255];
+  let it =
+      CONFIG.intro && !matchMedia("(prefers-reduced-motion:reduce)").matches
+        ? 0
+        : DONE,
+    t0 = 0,
+    warmSnow = []; // snow coloured by the tree lights: [cell, character, cold, warm]
+  const lights = () => smooth(it, 1.35, 2.45);
+  // How far the light in a row is on. Rows are turned into heights of the 3D tree
+  const lit = (r) =>
+    smooth(
+      0.4 + lights() * 8.6 - 0.63 - ((BASE - r) / (BASE - TOP)) * 6.1,
+      0,
+      0.3,
+    );
+  // Cells settle from the bottom up, with a loose edge of snow characters
+  function settle() {
+    const rv = Math.min(1, it / 1.6) * 1.32;
+    for (let r = 0; r < rows; r++)
+      for (let x = 0; x < cols; x++) {
+        const y = rows - 1 - r,
+          u = x / cols,
+          drift = 0.05 * Math.sin(u * 9) + 0.03 * Math.sin(u * 23 + 2),
+          d = rv - y / rows - drift - hash(x, y) * 0.16,
+          i = r * cols + x;
+        if (d < 0) {
+          const k = Math.floor(rv * 22),
+            flake =
+              d > -0.45 && hash(x + k, y + k) > 0.975 + 0.02 * (-d / 0.45);
+          buf[i] = [flake ? "*" : " ", FLAKE, DARK];
+        } else if (d < 0.07) {
+          const k = Math.floor(rv * 40),
+            q = buf[i];
+          buf[i] = [
+            String.fromCharCode(65 + Math.floor(hash(x + k, y + k) * 58)),
+            mix(EDGE, q ? q[1] : [120, 135, 205], d / 0.07),
+            q && q[2],
+          ];
+        }
+      }
+  }
 
   // ===== Christmas tree: computed once =====
   const half = (r) => {
@@ -159,7 +212,9 @@
 
   function tree() {
     const glow = bulbs.map(
-      (b) => 0.3 + 0.7 * (0.5 + 0.5 * Math.sin(t * b.s * CONFIG.twinkle + b.p)),
+      (b) =>
+        (0.3 + 0.7 * (0.5 + 0.5 * Math.sin(t * b.s * CONFIG.twinkle + b.p))) *
+        lit(b.r),
     );
     for (let r = BASE + 1; r < BASE + 4; r++)
       for (let x = -3; x <= 3; x++)
@@ -212,7 +267,9 @@
     }
     // Eight-pointed star
     const pulse = 0.5 + 0.5 * Math.sin(t * 2.6),
-      R = 4.6 + pulse * 1.1;
+      starOn = smooth(it, 2.35, 2.6),
+      flash = Math.exp(-Math.max(0, it - 2.6) * 3) * starOn,
+      R = 4.6 + pulse * 1.1 + flash * 1.4;
     for (let y = -6; y <= 6; y++)
       for (let x = -10; x <= 10; x++) {
         const X = x * 0.6,
@@ -220,13 +277,10 @@
           a = Math.atan2(y, X),
           ray = Math.abs(Math.cos(a * 4)),
           lim = R * (0.38 + 0.62 * ray ** 5);
-        if (d <= lim)
-          put(
-            x,
-            TOP - 4 + y,
-            d < 1.4 ? "@" : d < lim * 0.6 ? "#" : "*",
-            mix(CONFIG.star, WHITE, pulse * 0.75 + (1.6 - d) * 0.3),
-          );
+        if (d > lim) continue;
+        let c = mix(CONFIG.star, WHITE, pulse * 0.75 + (1.6 - d) * 0.3 + flash);
+        if (starOn < 1) c = mix([74, 56, 92], c, starOn);
+        put(x, TOP - 4 + y, d < 1.4 ? "@" : d < lim * 0.6 ? "#" : "*", c);
       }
   }
 
@@ -344,6 +398,7 @@
   // ===== Static backdrop: pine forest and snowy ground =====
   function backdrop() {
     buf = new Array(cols * rows);
+    warmSnow = [];
     for (let y = -oy; y < HORIZON; y++)
       for (let x = -ox; x < cols - ox; x++)
         if (hash(x, y) > 0.993) put(x, y, ".", [120, 135, 205]);
@@ -379,25 +434,24 @@
           put(x, y, " ", WHITE);
           continue;
         }
-        put(
-          x,
-          y,
-          pick(".,~-'_", n),
-          mix(
-            mix([70, 72, 160], [150, 148, 226], wave * 0.7),
-            [255, 206, 140],
-            warm * 0.8,
-          ),
-        );
+        const ch = pick(".,~-'_", n),
+          cold = mix([70, 72, 160], [150, 148, 226], wave * 0.7),
+          c = mix(cold, [255, 206, 140], warm * 0.8);
+        put(x, y, ch, c);
+        if (warm > 0.03) warmSnow.push([(y + oy) * cols + x + ox, ch, cold, c]);
       }
     // Leave gaps behind the tree, the snowman and the text
-    const base = buf;
+    const base = buf,
+      clock = it;
     buf = new Array(cols * rows);
     t = 0;
+    it = DONE;
     tree();
     snowman();
     banner();
+    it = clock;
     for (let i = 0; i < base.length; i++) if (buf[i]) base[i] = null;
+    warmSnow = warmSnow.filter(([i]) => base[i]);
     back = document.createElement("canvas");
     back.width = cv.width;
     back.height = cv.height;
@@ -483,6 +537,13 @@
     snowman();
     banner();
     snowfall(true, dt);
+    if (it < DONE) {
+      // The snow around the tree turns warm together with the lights
+      const k = lights();
+      for (const [i, ch, cold, c] of warmSnow)
+        if (!buf[i]) buf[i] = [ch, mix(cold, c, k)];
+      settle();
+    }
     g.setTransform(1, 0, 0, 1, 0, 0);
     g.drawImage(back, 0, 0);
     g.setTransform(dpr, 0, 0, dpr, 0, 0);
@@ -542,14 +603,21 @@
   // Returns the place the open tag takes on screen, also while it is folded.
   const fitTag = () => {
     const was = menu.dataset.open;
-    menu.classList.remove("swing");
     menu.dataset.open = true;
-    // 4px of room, because the tag hangs at a slight angle
-    const fit = Math.min(1, (innerHeight - 4) / tag.offsetHeight);
+    const w = tag.offsetWidth / 2,
+      h = tag.offsetHeight,
+      // 4px of room, because the tag hangs at a slight angle
+      fit = Math.min(1, (innerHeight - 4) / h);
     tag.style.scale = fit;
-    const { right, bottom } = tag.getBoundingClientRect();
     menu.dataset.open = was;
-    return { right, bottom, tall: fit < 1 };
+    // Worked out for the resting angle of 1.5deg, because the tag may be moving
+    const s = Math.sin(Math.PI / 120),
+      c = Math.cos(Math.PI / 120);
+    return {
+      right: menu.offsetLeft + w + (w * c + h * s) * fit,
+      bottom: (h * c + w * s) * fit,
+      tall: fit < 1,
+    };
   };
   // The tag starts open from 640px up, unless it is taller than the window or
   // covers the text. Resizing only changes it when the answer changes.
@@ -557,6 +625,24 @@
   const autoOpen = (box, covers) => {
     const v = innerWidth >= 640 && !box.tall && !covers;
     if (v !== auto) open((auto = v));
+  };
+  // Intro: the tag waits above the window, then drops in and swings to rest
+  const land = () => {
+    delete menu.dataset.intro;
+    menu.style.animationPlayState = "";
+  };
+  menu.onanimationend = (e) => {
+    if (e.animationName === "drop") land();
+  };
+  // Ends the drop at once. A press on the moving tag itself only stops it until
+  // the press is over, so that the button does not jump away from the pointer.
+  const skipDrop = (e) => {
+    if (e.type !== "pointerdown" || !menu.contains(e.target)) return land();
+    menu.style.animationPlayState = "paused";
+    const up = () => setTimeout(land, 300);
+    addEventListener("click", land, { once: true });
+    addEventListener("pointerup", up, { once: true });
+    addEventListener("pointercancel", up, { once: true });
   };
   const options = (name, current, set) =>
     document.getElementsByName(name).forEach((r, i) => {
@@ -577,15 +663,38 @@
   cv.onpointerdown = (e) => {
     wind = e.clientX < W / 2 ? 1.6 : -1.6;
   };
-  addEventListener("resize", resize);
-  label();
-  resize();
+  const skip = (e) => {
+    if (menu.dataset.intro) skipDrop(e);
+    if (it === DONE) return;
+    it = DONE;
+    frame(0);
+  };
   const loop = (n) => {
     requestAnimationFrame(loop);
     const d = n - last;
     if (d < 1000 / CONFIG.fps - 2) return;
     last = n;
+    if (it < DONE) {
+      t0 = t0 || n;
+      it = (n - t0) / 1000;
+      if (it >= 2.5 && menu.dataset.intro) menu.dataset.intro = "drop";
+      if (it >= 4) it = DONE;
+    }
     if (on) frame(Math.min(0.1, d / 1000));
   };
-  requestAnimationFrame(loop);
+  const build = () => {
+    label();
+    resize();
+    $("msg").remove();
+    if (it === DONE) land();
+    addEventListener("resize", resize);
+    // Any press ends the intro and still does its own work
+    for (const k of ["pointerdown", "keydown", "wheel"])
+      addEventListener(k, skip, { capture: true, passive: true });
+    requestAnimationFrame(loop);
+  };
+  // The second frame is the first moment when the loading star is sure to be
+  // running. A tab in the background has no frames, so it builds right away.
+  if (document.hidden) build();
+  else requestAnimationFrame(() => requestAnimationFrame(build));
 }

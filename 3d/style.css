@@ -42,6 +42,37 @@ canvas:focus-visible {
   padding: 24px;
   pointer-events: none;
 }
+/* Loading star, shown only when building the scene takes longer than 0.3s.
+   Opacity keeps animating while the page is busy. It moves in steps, because a
+   smooth fade redraws all the time and slows the loading down. */
+.wait {
+  font:
+    700 40px/1 ui-monospace,
+    Consolas,
+    Menlo,
+    monospace;
+  color: #ffb9c4;
+  opacity: 0;
+  animation: wait 1.2s 0.3s steps(6, jump-none) infinite alternate;
+}
+@keyframes wait {
+  from {
+    opacity: 0.15;
+  }
+  to {
+    opacity: 1;
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .wait {
+    animation: wait-still 1ms 0.3s forwards;
+  }
+}
+@keyframes wait-still {
+  to {
+    opacity: 1;
+  }
+}
 
 /* ===== Menu: a gift tag hanging from the top edge ===== */
 #menu {
@@ -180,6 +211,38 @@ canvas:focus-visible {
     rotate: -1.5deg;
   }
 }
+/* Intro: hidden above the window, then 0.45s down and a gentle swing to rest */
+#menu[data-intro="wait"] {
+  visibility: hidden;
+  translate: 0 -110%;
+}
+#menu[data-intro="drop"] {
+  animation: drop 1.5s ease-in-out both;
+}
+@keyframes drop {
+  0% {
+    translate: 0 -110%;
+    rotate: -1.5deg;
+    animation-timing-function: cubic-bezier(0.3, 0.2, 0.4, 1);
+  }
+  30% {
+    translate: 0 0;
+    rotate: -1.5deg;
+  }
+  48% {
+    rotate: 1.5deg;
+  }
+  68% {
+    rotate: -3deg;
+  }
+  85% {
+    rotate: -0.8deg;
+  }
+  100% {
+    translate: 0 0;
+    rotate: -1.5deg;
+  }
+}
 @media (pointer: coarse) {
   #menu .row,
   #menu form button {
@@ -195,7 +258,8 @@ canvas:focus-visible {
   }
 }
 @media (prefers-reduced-motion: reduce) {
-  #menu.swing {
+  #menu.swing,
+  #menu[data-intro] {
     animation: none;
   }
 }

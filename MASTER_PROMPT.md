@@ -43,6 +43,22 @@ A snowy pine forest at night. Warm light from the tree against cool blue moonlig
   Snowflakes never pass in front of the text on the sign
 - The camera swings slowly when nobody is controlling it, less in portrait than in landscape
 
+# Intro
+- Plays once when the page loads, on real time so that slow devices do not stretch it
+- 0-1.6 s: character cells settle from the bottom up. Cells that are not there yet are dark with a few
+  snowflakes, and the edge that is forming shows random snow characters. The sign appears with the scene
+- 1.35-2.45 s: lights, their glow and the lit needles come on from the foot of the tree to the top,
+  together with the warm light on the snow
+- 2.35-2.6 s: the star lights up with a flash that fades away
+- 2.5 s: the menu tag, open or folded, drops from above the window in 0.45 s, then swings gently until it
+  rests at -1.5 degrees. Use translate and rotate. While hidden it cannot be clicked or reached with Tab
+- A click, tap, key or mouse wheel jumps to the final state at once, menu included,
+  and that press still does its normal work
+- Does not play again after resizing, rotating the phone or changing View or Detail
+- No intro with prefers-reduced-motion or with intro: false in CONFIG
+- While loading, show a * in the middle that blinks with CSS opacity, only when loading takes longer than 0.3 s.
+  Never make the loading itself longer
+
 # ASCII technique
 - Do everything with shaders on the GPU. Do not draw characters one by one with canvas 2D
 - Pass 1: render the scene at 4x6 pixels per character cell
@@ -77,6 +93,8 @@ A snowy pine forest at night. Warm light from the tree against cool blue moonlig
 - The sign stays small, so it hides little of the tree. Every letter on it is still readable in ASCII
   at High detail at 1280x800 and 390x844, with a contrast against the sign of at least 4.5:1
 - Nothing is cut off on wide screens or phones, even at both ends of the camera swing
+- The intro looks right at 0.4, 0.8, 1.5, 2.0, 2.6, 2.8 and 4.0 seconds, and the scene after it
+  is exactly the same as without an intro
 - Colours are neither glaring nor washed out, and every part really moves
 
 # Result

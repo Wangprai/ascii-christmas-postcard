@@ -2,6 +2,7 @@
   // ===== Settings =====
   const CONFIG = {
     text: "MERRY CHRISTMAS",
+    intro: true, // false = no animation when the page loads
     cell: [7, 4, 3], // character width (px): normal / high / ultra
     snow: [500, 1600, 4000],
     fps: 30,
@@ -71,14 +72,21 @@
   // Returns the place the open tag takes on screen, also while it is folded.
   const fitTag = () => {
     const was = menu.dataset.open;
-    menu.classList.remove("swing");
     menu.dataset.open = true;
-    // 4px of room, because the tag hangs at a slight angle
-    const fit = Math.min(1, (innerHeight - 4) / tag.offsetHeight);
+    const w = tag.offsetWidth / 2,
+      h = tag.offsetHeight,
+      // 4px of room, because the tag hangs at a slight angle
+      fit = Math.min(1, (innerHeight - 4) / h);
     tag.style.scale = fit;
-    const { right, bottom } = tag.getBoundingClientRect();
     menu.dataset.open = was;
-    return { right, bottom, tall: fit < 1 };
+    // Worked out for the resting angle of 1.5deg, because the tag may be moving
+    const s = Math.sin(Math.PI / 120),
+      c = Math.cos(Math.PI / 120);
+    return {
+      right: menu.offsetLeft + w + (w * c + h * s) * fit,
+      bottom: (h * c + w * s) * fit,
+      tall: fit < 1,
+    };
   };
   // The tag starts open from 640px up, unless it is taller than the window or
   // covers the text. Resizing only changes it when the answer changes.
@@ -86,6 +94,24 @@
   const autoOpen = (box, covers) => {
     const v = innerWidth >= 640 && !box.tall && !covers;
     if (v !== auto) open((auto = v));
+  };
+  // Intro: the tag waits above the window, then drops in and swings to rest
+  const land = () => {
+    delete menu.dataset.intro;
+    menu.style.animationPlayState = "";
+  };
+  menu.onanimationend = (e) => {
+    if (e.animationName === "drop") land();
+  };
+  // Ends the drop at once. A press on the moving tag itself only stops it until
+  // the press is over, so that the button does not jump away from the pointer.
+  const skipDrop = (e) => {
+    if (e.type !== "pointerdown" || !menu.contains(e.target)) return land();
+    menu.style.animationPlayState = "paused";
+    const up = () => setTimeout(land, 300);
+    addEventListener("click", land, { once: true });
+    addEventListener("pointerup", up, { once: true });
+    addEventListener("pointercancel", up, { once: true });
   };
   const options = (name, current, set) =>
     document.getElementsByName(name).forEach((r, i) => {
@@ -125,6 +151,7 @@
       ph: { value: V(1, 1, 1) },
       wind: { value: 0 },
       px: { value: 1 },
+      lit: { value: 9 }, // height up to which the tree lights are on
     };
 
     // Adds a glow term to the standard material
@@ -133,9 +160,9 @@
       const k = "p" + key++;
       m.customProgramCacheKey = () => k;
       m.onBeforeCompile = (s) => {
-        Object.assign(s.uniforms, { uT: U.t, uPh: U.ph });
+        Object.assign(s.uniforms, { uT: U.t, uPh: U.ph, uLit: U.lit });
         s.vertexShader =
-          "uniform float uT;uniform vec3 uPh;varying vec3 vE;\n" +
+          "uniform float uT,uLit;uniform vec3 uPh;varying vec3 vE;\n" +
           decl +
           s.vertexShader.replace(
             "#include <begin_vertex>",
@@ -230,12 +257,13 @@
           uniforms: {
             uPh: U.ph,
             uT: U.t,
+            uLit: U.lit,
             px: U.px,
             s: { value: size },
             o: { value: op },
           },
           vertexShader:
-            "attribute vec4 a;uniform vec3 uPh;uniform float px,s,uT;varying vec3 c;void main(){vec4 v=modelViewMatrix*vec4(position,1.);gl_Position=projectionMatrix*v;float k=a.w<.5?.7+.3*sin(uT*2.+position.x*9.):a.w<1.5?uPh.x:a.w<2.5?uPh.y:uPh.z;c=a.rgb*k;gl_PointSize=s*px/-v.z;}",
+            "attribute vec4 a;uniform vec3 uPh;uniform float px,s,uT,uLit;varying vec3 c;void main(){vec4 v=modelViewMatrix*vec4(position,1.);gl_Position=projectionMatrix*v;float k=a.w<.5?.7+.3*sin(uT*2.+position.x*9.):a.w<1.5?uPh.x:a.w<2.5?uPh.y:uPh.z;if(a.w>.5)k*=smoothstep(0.,.3,uLit-position.y);c=a.rgb*k;gl_PointSize=s*px/-v.z;}",
           fragmentShader:
             "uniform float o;varying vec3 c;void main(){float d=length(gl_PointCoord-.5)*2.;float g=pow(max(0.,1.-d),2.2);gl_FragColor=vec4(c,g*o);\n#include <encodings_fragment>\n}",
         }),
@@ -466,7 +494,7 @@
       im.material = patch(
         std("#fff", { side: T.DoubleSide, roughness: 0.75 }),
         "attribute vec3 glow;\n",
-        "float gl=dot(glow,uPh);vE=vec3(.30,.40,.035)*gl*(.35+.65*position.z);",
+        "float gl=dot(glow,uPh)*smoothstep(0.,.5,uLit-instanceMatrix[3].y);vE=vec3(.30,.40,.035)*gl*(.35+.65*position.z);",
         "vE",
       );
       im.castShadow = im.receiveShadow = true;
@@ -533,7 +561,7 @@
       im.material = patch(
         std("#fff"),
         "attribute float gi;\n",
-        "vE=instanceColor*(gi<.5?uPh.x:gi<1.5?uPh.y:uPh.z)*2.6;",
+        "vE=instanceColor*(gi<.5?uPh.x:gi<1.5?uPh.y:uPh.z)*2.6*smoothstep(0.,.3,uLit-instanceMatrix[3].y);",
         "vE",
       );
       scene.add(im);
@@ -1235,9 +1263,15 @@
         atlas: { value: null },
         grid: { value: new T.Vector2() },
         cell: { value: new T.Vector2() },
+        rv: { value: 2 }, // how far the picture has settled in the intro
       },
-      fragmentShader: `uniform sampler2D cells,atlas;uniform vec2 grid,cell;
+      fragmentShader: `uniform sampler2D cells,atlas;uniform vec2 grid,cell;uniform float rv;
+  float R(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
   void main(){vec2 c=floor(gl_FragCoord.xy/cell),f=(gl_FragCoord.xy-c*cell)/cell;vec4 q=texture2D(cells,(c+.5)/grid);float i=floor(q.a*255.+.5);
+    // Intro: cells settle from the bottom up, with a loose edge of snow characters
+    float y=c.y/grid.y,drift=.05*sin(c.x/grid.x*9.)+.03*sin(c.x/grid.x*23.+2.),d=rv-y-drift-R(c)*.16;
+    if(d<0.){bool fl=d>-.45&&R(c+floor(rv*22.))>.975+.02*(-d/.45);q.rgb=fl?vec3(.8,.86,1.):vec3(.012,.02,.075);i=fl?10.:0.;}
+    else if(d<.07){q.rgb=mix(vec3(.86,.9,1.),q.rgb,d/.07);i=33.+floor(R(c+floor(rv*40.))*58.);}
     float m=texture2D(atlas,vec2((i+f.x)/${N}.,f.y)).r;float mx=max(q.r,max(q.g,q.b));float g=dot(q.rgb,vec3(.3,.56,.14));q.rgb=clamp(mix(vec3(g),q.rgb,1.25),0.,1.);vec3 hi=min(q.rgb*1.3+.03,vec3(1.));
     gl_FragColor=vec4(mix(q.rgb*mix(.45,.68,mx),hi,m),1.);}`,
     });
@@ -1507,9 +1541,29 @@
       B.uniforms.cell.value.set(w, h);
       draw(0);
     }
-    let gust = 0;
+    // Intro clock in seconds. It runs on real time, so slow devices do not stretch
+    // it. DONE makes every intro term below exactly 0 or 1.
+    const DONE = Infinity;
+    let gust = 0,
+      it =
+        CONFIG.intro && !matchMedia("(prefers-reduced-motion:reduce)").matches
+          ? 0
+          : DONE,
+      t0 = 0;
+    const skip = (e) => {
+      if (menu.dataset.intro) skipDrop(e);
+      if (it === DONE) return;
+      it = DONE;
+      draw(0);
+    };
     function draw(dt) {
-      const t = (U.t.value += dt);
+      const t = (U.t.value += dt),
+        e = (a, b) => T.MathUtils.smoothstep(it, a, b),
+        lights = e(1.35, 2.45),
+        starOn = e(2.35, 2.6),
+        flash = Math.exp(-Math.max(0, it - 2.6) * 3) * starOn;
+      B.uniforms.rv.value = Math.min(1, it / 1.6) * 1.32;
+      U.lit.value = 0.4 + lights * 8.6;
       gust *= Math.exp(-dt * 0.8);
       U.wind.value += (0.25 + gust * 6) * dt;
       U.ph.value.set(
@@ -1522,11 +1576,12 @@
       const p = 0.5 + 0.5 * Math.sin(t * 2.6);
       star.rotation.y = t * 0.5;
       star.scale.setScalar(1 + p * 0.1);
-      star.m.emissiveIntensity = 0.55 + p * 0.9;
-      starL.intensity = 0.7 + p;
-      halo.material.uniforms.o.value = 0.35 + p * 0.4;
+      star.m.emissiveIntensity = (0.55 + p * 0.9) * starOn + flash * 3;
+      starL.intensity = (0.7 + p) * starOn + flash * 3;
+      halo.material.uniforms.o.value = (0.35 + p * 0.4) * starOn + flash * 0.5;
       warm.forEach(
-        (l, i) => (l.intensity = 1 + 0.5 * U.ph.value.getComponent(i)),
+        (l, i) =>
+          (l.intensity = (1 + 0.5 * U.ph.value.getComponent(i)) * lights),
       );
       armR.rotation.z = 0.75 + Math.sin(t * 5.5) * 0.38;
       head.rotation.z = Math.sin(t * 1.4) * 0.06;
@@ -1565,6 +1620,9 @@
       idle = U.t.value + 5;
       if (!on) draw(0);
     };
+    // Any press ends the intro and still does its own work
+    for (const k of ["pointerdown", "keydown", "wheel"])
+      addEventListener(k, skip, { capture: true, passive: true });
     cv.onpointerdown = (e) => {
       cv.setPointerCapture(e.pointerId);
       pts.set(e.pointerId, [e.clientX, e.clientY]);
@@ -1671,11 +1729,18 @@
     setSnow();
     resize();
     $("msg").remove();
+    if (it === DONE) land();
     const loop = (n) => {
       requestAnimationFrame(loop);
       const d = n - last;
       if (d < 1000 / CONFIG.fps - 3) return;
       last = n;
+      if (it < DONE) {
+        t0 = t0 || n;
+        it = (n - t0) / 1000;
+        if (it >= 2.5 && menu.dataset.intro) menu.dataset.intro = "drop";
+        if (it >= 4) it = DONE;
+      }
       if (on) draw(Math.min(0.1, d / 1000));
     };
     requestAnimationFrame(loop);
@@ -1690,16 +1755,22 @@
       return true;
     }
   };
-  try {
-    start();
-  } catch (e) {
-    console.error(e);
-    // Nothing to control without a scene
-    menu.hidden = true;
-    const m = $("msg");
-    if (m)
-      m.textContent = noWebGL(e)
-        ? "The 3D scene cannot be shown. WebGL may be turned off in this browser. Try another browser."
-        : "Something went wrong in the 3D scene. Try reloading the page.";
-  }
+  const build = () => {
+    try {
+      start();
+    } catch (e) {
+      console.error(e);
+      // Nothing to control without a scene
+      menu.hidden = true;
+      const m = $("msg");
+      if (m)
+        m.textContent = noWebGL(e)
+          ? "The 3D scene cannot be shown. WebGL may be turned off in this browser. Try another browser."
+          : "Something went wrong in the 3D scene. Try reloading the page.";
+    }
+  };
+  // The second frame is the first moment when the loading star is sure to be
+  // running. A tab in the background has no frames, so it builds right away.
+  if (document.hidden) build();
+  else requestAnimationFrame(() => requestAnimationFrame(build));
 }

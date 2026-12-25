@@ -25,6 +25,23 @@ There is nothing to install and no internet connection is needed. The 3D version
     docs/               screenshots used in this file
     MASTER_PROMPT.md    prompt for having an AI build a scene like this one
 
+## Intro
+
+The picture builds itself up once when the page loads, in about 4 seconds:
+
+| Seconds | What happens |
+|---|---|
+| 0 - 1.6 | the scene settles like snow from the bottom up, with a loose edge of random characters |
+| 1.35 - 2.45 | the lights come on from the foot of the tree to the top |
+| 2.35 - 2.6 | the star lights up with a flash that fades away |
+| 2.5 | the menu drops in from the top edge in 0.45 seconds, then swings gently to rest |
+
+A click, a tap, a key or the mouse wheel skips straight to the finished picture, and that press still does its normal work.
+Resizing the window, turning the phone or changing View or Detail does not play it again.
+There is no intro when the system asks for reduced motion, or with `intro: false` in `CONFIG`.
+
+If building the scene takes longer than 0.3 seconds, a blinking `*` is shown in the meantime.
+
 ## Menu
 
 | Open | Folded |
@@ -62,6 +79,7 @@ Edit the values in `CONFIG` at the top of `main.js`.
 | Value (3D) | Meaning |
 |---|---|
 | `text` | text on the wooden sign, split into two rows at a space |
+| `intro` | `true` plays the intro when the page loads, `false` shows the finished picture at once |
 | `cell` | character width in px for the 3 detail levels. Smaller means finer |
 | `snow` | number of snowflakes for the 3 levels |
 | `fps` | maximum frames per second |
@@ -73,6 +91,7 @@ The 2D version (`2d/main.js`) has its own `CONFIG`. Every colour is written as `
 | Value (2D) | Meaning |
 |---|---|
 | `text` | text in front of the tree (uses the `FONT` in the same file) |
+| `intro` | `true` plays the intro when the page loads, `false` shows the finished picture at once |
 | `fps` | maximum frames per second (default 15) |
 | `snow` | number of snowflakes for the 3 levels light / medium / heavy (scaled with the screen width) |
 | `twinkle` | speed of the twinkling lights, 1 is normal |
